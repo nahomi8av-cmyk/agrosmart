@@ -156,18 +156,101 @@ Esta estructura se incorporará progresivamente durante el desarrollo.
 
 ## ⚙️ Instalación y ejecución
 
-Las instrucciones definitivas de instalación y ejecución se actualizarán una vez que se complete la configuración inicial del proyecto.
+### Requisitos previos
 
-Requisitos previstos:
-
-- Node.js LTS.
+- Node.js 24 LTS.
 - npm.
 - Git.
 - Navegador web moderno.
 
-Las credenciales privadas y claves de API deberán configurarse mediante variables de entorno.
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/nahomi8av-cmyk/agrosmart.git
+cd agrosmart
+git switch develop
+```
+
+### 2. Instalar dependencias
+
+```bash
+npm ci
+```
+
+### 3. Configurar las variables de entorno
+
+Crear una copia del archivo `.env.example` con el nombre `.env`.
+
+En Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+En Linux o macOS:
+
+```bash
+cp .env.example .env
+```
+
+La configuración inicial permite ejecutar AgroSmart en modo simulado sin necesidad de contar con credenciales de servicios externos.
+
+```env
+DATA_SOURCE=mock
+AI_ENABLED=false
+EMAIL_ENABLED=false
+DAILY_REPORT_ENABLED=false
+```
+
+Las credenciales privadas deberán configurarse exclusivamente en el archivo `.env`.
 
 Nunca deberán incluirse archivos `.env` ni credenciales privadas en el repositorio.
+
+### 4. Iniciar el servidor
+
+Modo de desarrollo:
+
+```bash
+npm run dev
+```
+
+Modo de ejecución normal:
+
+```bash
+npm start
+```
+
+Abrir la aplicación en el navegador:
+
+http://localhost:3000
+
+### 5. Verificar la disponibilidad de la API
+
+Consultar el endpoint:
+
+http://localhost:3000/api/v1/health
+
+Este endpoint permite verificar que el servidor se encuentra disponible e identificar la fuente de datos configurada.
+
+### 6. Ejecutar las pruebas automatizadas
+
+```bash
+npm test
+```
+
+Las pruebas utilizan Node Test Runner y no requieren instalar herramientas adicionales.
+
+### Comandos disponibles
+
+| Comando | Descripción |
+|---|---|
+| `npm ci` | Instalar las dependencias registradas en package-lock.json. |
+| `npm run dev` | Iniciar el servidor con reinicio automático. |
+| `npm start` | Iniciar el servidor en modo normal. |
+| `npm test` | Ejecutar las pruebas automatizadas. |
+
+Las configuraciones específicas de Supabase, Gemini y correo electrónico se incorporarán conforme se desarrollen sus respectivos módulos.
+
 
 ## 👥 Organización del equipo
 
