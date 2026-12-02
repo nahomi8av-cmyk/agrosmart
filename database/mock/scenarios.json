@@ -1,0 +1,1066 @@
+[
+  {
+    "id": "MOCK-01",
+    "name": "Mediciones completas",
+    "description": "Ambas estaciones contienen mediciones recientes y técnicamente válidas.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-01",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 35.6,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-01",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "complete_data",
+      "recent_measurements"
+    ]
+  },
+  {
+    "id": "MOCK-02",
+    "name": "Humedad baja del suelo",
+    "description": "La humedad del suelo es inferior al rango de demostración.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-02",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 24,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-02",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "low_soil_moisture"
+    ]
+  },
+  {
+    "id": "MOCK-03",
+    "name": "pH fuera de referencia",
+    "description": "El pH del suelo supera el rango de referencia de demostración.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-03",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 35.6,
+        "ph": 8.5,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-03",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "high_ph"
+    ]
+  },
+  {
+    "id": "MOCK-04",
+    "name": "Humedad baja y temperatura elevada",
+    "description": "Coinciden humedad baja del suelo y temperatura ambiental elevada.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-04",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 24,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-04",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 32,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "low_soil_moisture",
+      "high_air_temperature",
+      "potential_heat_water_stress"
+    ]
+  },
+  {
+    "id": "MOCK-05",
+    "name": "Humedad elevada y precipitación",
+    "description": "El suelo presenta humedad elevada mientras se registra precipitación.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-05",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 75,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": true
+      }
+    },
+    "weather": {
+      "id": "weather-mock-05",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 90,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 2.5,
+        "luminosity": 8500
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 8.5,
+        "rainfallLastDay": 15,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "high_soil_moisture",
+      "rainfall_detected",
+      "potential_excess_moisture"
+    ]
+  },
+  {
+    "id": "MOCK-06",
+    "name": "Nutrientes sin mediciones",
+    "description": "No se dispone de mediciones de nitrógeno, fósforo y potasio.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-06",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 35.6,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": null,
+        "phosphorus": null,
+        "potassium": null
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "missing",
+        "phosphorus": "missing",
+        "potassium": "missing"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-06",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "missing_nitrogen",
+      "missing_phosphorus",
+      "missing_potassium",
+      "partial_data"
+    ]
+  },
+  {
+    "id": "MOCK-07",
+    "name": "Mediciones inválidas",
+    "description": "Algunas mediciones no pueden utilizarse debido a problemas de calidad.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-07",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": null,
+        "ph": null,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "invalid",
+        "ph": "invalid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-07",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": null,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "invalid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "invalid_soil_moisture",
+      "invalid_ph",
+      "invalid_wind_direction",
+      "partial_data"
+    ]
+  },
+  {
+    "id": "MOCK-08",
+    "name": "Mediciones desactualizadas",
+    "description": "Las últimas mediciones tienen una antigüedad de treinta minutos.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-08",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T13:31:00.000Z",
+      "receivedAt": "2026-12-02T13:31:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 35.6,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-08",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T13:31:00.000Z",
+      "receivedAt": "2026-12-02T13:31:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "stale_soil",
+      "stale_weather"
+    ]
+  },
+  {
+    "id": "MOCK-09",
+    "name": "Estación de suelo sin registros",
+    "description": "No existen mediciones disponibles de la estación de suelo.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": null,
+    "weather": {
+      "id": "weather-mock-09",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "soil_unavailable",
+      "weather_available",
+      "partial_data"
+    ]
+  },
+  {
+    "id": "MOCK-10",
+    "name": "Historial de mediciones",
+    "description": "Historial de siete días para verificar consultas y estadísticas.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-10",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 35.6,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-10",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "historical_data_available"
+    ],
+    "history": {
+      "soilFile": "soil.json",
+      "weatherFile": "weather.json",
+      "expectedSoilRecords": 2016,
+      "expectedWeatherRecords": 2016,
+      "intervalSeconds": 300
+    }
+  },
+  {
+    "id": "MOCK-11",
+    "name": "Mediciones temporalmente incompatibles",
+    "description": "Las mediciones son recientes, pero tienen una diferencia temporal de ocho minutos.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "demo",
+    "soil": {
+      "id": "soil-mock-11",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 24,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-11",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T13:52:00.000Z",
+      "receivedAt": "2026-12-02T13:52:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 32,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "station_time_skew",
+      "combined_analysis_not_applicable"
+    ]
+  },
+  {
+    "id": "MOCK-12",
+    "name": "Mediciones sin referencias aplicables",
+    "description": "Las mediciones son válidas, pero no existen rangos agronómicos compatibles para evaluarlas.",
+    "evaluatedAt": "2026-12-02T14:01:00.000Z",
+    "referenceMode": "unavailable",
+    "soil": {
+      "id": "soil-mock-12",
+      "stationId": "soil-01",
+      "stationType": "soil",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:05.000Z",
+      "source": "mock",
+      "measurements": {
+        "soilTemperature": 20.7,
+        "soilMoisture": 35.6,
+        "ph": 6.48,
+        "electricalConductivity": 1.78,
+        "nitrogen": 43.3,
+        "phosphorus": 35.8,
+        "potassium": 111.2
+      },
+      "units": {
+        "soilTemperature": "°C",
+        "soilMoisture": "%",
+        "ph": null,
+        "electricalConductivity": "dS/m",
+        "nitrogen": "mg/kg",
+        "phosphorus": "mg/kg",
+        "potassium": "mg/kg"
+      },
+      "quality": {
+        "soilTemperature": "valid",
+        "soilMoisture": "valid",
+        "ph": "valid",
+        "electricalConductivity": "valid",
+        "nitrogen": "valid",
+        "phosphorus": "valid",
+        "potassium": "valid"
+      },
+      "metadata": {
+        "irrigationEvent": false,
+        "rainEvent": false
+      }
+    },
+    "weather": {
+      "id": "weather-mock-12",
+      "stationId": "weather-01",
+      "stationType": "weather",
+      "measuredAt": "2026-12-02T14:00:00.000Z",
+      "receivedAt": "2026-12-02T14:00:03.000Z",
+      "source": "mock",
+      "measurements": {
+        "airTemperature": 22.7,
+        "airHumidity": 70.4,
+        "windSpeed": 10.3,
+        "windDirection": 60,
+        "rainfall": 0,
+        "luminosity": 37397
+      },
+      "units": {
+        "airTemperature": "°C",
+        "airHumidity": "%",
+        "windSpeed": "km/h",
+        "windDirection": "°",
+        "rainfall": "mm",
+        "luminosity": "lx"
+      },
+      "quality": {
+        "airTemperature": "valid",
+        "airHumidity": "valid",
+        "windSpeed": "valid",
+        "windDirection": "valid",
+        "rainfall": "valid",
+        "luminosity": "valid"
+      },
+      "metadata": {
+        "rainfallMode": "interval",
+        "rainfallPeriodSeconds": 300,
+        "rainfallLastHour": 0,
+        "rainfallLastDay": 0,
+        "rainfallAccumulationUnit": "mm",
+        "rainfallLastHourComplete": true,
+        "rainfallLastDayComplete": true
+      }
+    },
+    "expectedConditions": [
+      "reference_unavailable"
+    ]
+  }
+]
