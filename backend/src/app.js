@@ -1,0 +1,82 @@
+import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import healthRoutes from "./routes/health.routes.js";
+import { sendError } from "./utils/responses.js";
+
+const currentFile = fileURLToPath(import.meta.url);
+const currentDirectory = path.dirname(currentFile);
+
+const frontendPath = path.resolve(
+  currentDirectory,
+  "../../frontend"
+);
+
+export const app = express();
+
+// Configuración general.
+app.disable("x-powered-by");
+
+// Procesamiento de solicitudes JSON.
+app.use(express.json({ limit: "32kb" }));
+
+// Rutas de la API REST.
+app.use("/api/v1", healthRoutes);
+
+// Manejo de rutas inexistentes de la API.
+app.use("/api", (req, res) => {
+  return sendError(
+    res,
+    404,
+    "ROUTE_NOT_FOUND",
+    "La ruta solicitada no existe."
+  );
+});
+
+// Archivos estáticos del frontend.
+app.use(express.static(frontendPath));
+
+// Manejo de rutas inexistentes.
+app.use((req, res) => {
+  return sendError(
+    res,
+    404,
+    "ROUTE_NOT_FOUND",
+    "La ruta solicitada no existe."
+  );
+});
+
+// Manejo general de errores.
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error.type === "entity.too.large") {
+    return sendError(
+      res,
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "El contenido de la solicitud es demasiado grande."
+    );
+  }
+
+  if (error.type === "entity.parse.failed") {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "El contenido JSON de la solicitud no es válido."
+    );
+  }
+
+  console.error("Se produjo un error interno en la aplicación.");
+
+  return sendError(
+    res,
+    500,
+    "INTERNAL_ERROR",
+    "Ocurrió un error interno en el servidor."
+  );
+});

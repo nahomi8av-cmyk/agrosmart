@@ -1,0 +1,36 @@
+{
+  "name": "agrosmart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema inteligente de monitoreo agroambiental mediante IoT e Inteligencia Artificial.",
+  "type": "module",
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nahomi8av-cmyk/agrosmart.git"
+  },
+  "keywords": [
+    "agrosmart",
+    "iot",
+    "agriculture",
+    "artificial-intelligence",
+    "expert-system",
+    "supabase"
+  ],
+  "bugs": {
+    "url": "https://github.com/nahomi8av-cmyk/agrosmart/issues"
+  },
+  "homepage": "https://github.com/nahomi8av-cmyk/agrosmart#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
