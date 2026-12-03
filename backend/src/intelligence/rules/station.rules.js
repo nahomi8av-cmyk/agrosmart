@@ -1,0 +1,418 @@
+import {
+  AssessmentStatus
+} from "../classifier.js";
+
+import {
+  demoThresholds
+} from "../knowledge/thresholds.js";
+
+import {
+  AlertSeverity,
+  AlertCategory,
+  createEvidence,
+  createAlert,
+  evaluateRules
+} from "./rule.helpers.js";
+
+// =============================================
+// ESTACIONES MONITOREADAS
+// =============================================
+
+const stationTypes = Object.freeze([
+  "soil",
+  "weather"
+]);
+
+const stationNames = Object.freeze({
+  soil: "estación de suelo",
+  weather: "estación meteorológica"
+});
+
+// =============================================
+// FUNCIONES AUXILIARES
+// =============================================
+
+// Obtener las evaluaciones de una estación.
+function getStationAssessments(
+  context,
+  stationType
+) {
+  return context.assessments.filter(
+    (assessment) =>
+      assessment.stationType === stationType
+  );
+}
+
+// Verificar si existe un registro de la estación.
+function hasReading(context, stationType) {
+  return (
+    context.readings[stationType] !== null &&
+    context.readings[stationType] !== undefined
+  );
+}
+
+// Obtener el identificador de la estación.
+function getStationScopeId(
+  context,
+  stationType
+) {
+  return (
+    context.readings[stationType]?.stationId ??
+    `${stationType}-01`
+  );
+}
+
+// Determinar si una variable requiere
+// una referencia agronómica general.
+//
+// Se utiliza el catálogo demo únicamente
+// para identificar las variables contempladas,
+// no para evaluar mediciones reales.
+function requiresReference(
+  stationType,
+  variable
+) {
+  return Object.hasOwn(
+    demoThresholds[stationType],
+    variable
+  );
+}
+
+// Obtener las mediciones afectadas por
+// una condición técnica específica.
+function getAffectedAssessments({
+  context,
+  stationType,
+  status,
+  filter = () => true
+}) {
+  // Una estación sin registros se atiende
+  // mediante RULE-STATION-001.
+  if (!hasReading(context, stationType)) {
+    return [];
+  }
+
+  return getStationAssessments(
+    context,
+    stationType
+  ).filter(
+    (assessment) =>
+      assessment.status === status &&
+      filter(assessment)
+  );
+}
+
+// =============================================
+// CONSTRUCCIÓN DE REGLAS TÉCNICAS
+// =============================================
+
+function createStationStatusRule({
+  id,
+  status,
+  severity,
+  title,
+  recommendationIds,
+  describe,
+  filter = () => true
+}) {
+  const linkedRecommendations = Object.freeze([
+    ...new Set(recommendationIds)
+  ]);
+
+  function getAffected(context, stationType) {
+    return getAffectedAssessments({
+      context,
+      stationType,
+      status,
+      filter
+    });
+  }
+
+  return Object.freeze({
+    id,
+    category: AlertCategory.STATION,
+    status,
+    title,
+
+    recommendationIds: linkedRecommendations,
+
+    // IF: existe al menos una estación
+    // con mediciones afectadas.
+    when(context) {
+      return stationTypes.some(
+        (stationType) =>
+          getAffected(
+            context,
+            stationType
+          ).length > 0
+      );
+    },
+
+    // THEN: generar una alerta por cada
+    // estación afectada.
+    then(context) {
+      const alerts = [];
+
+      for (const stationType of stationTypes) {
+        const affected = getAffected(
+          context,
+          stationType
+        );
+
+        if (affected.length === 0) {
+          continue;
+        }
+
+        const description = describe({
+          stationName: stationNames[stationType],
+          count: affected.length,
+          affected
+        });
+
+        alerts.push(
+          createAlert({
+            ruleId: id,
+
+            scopeId: getStationScopeId(
+              context,
+              stationType
+            ),
+
+            severity,
+            category: AlertCategory.STATION,
+            title,
+            description,
+
+            evidence: affected.map(
+              createEvidence
+            ),
+
+            recommendationIds:
+              linkedRecommendations,
+
+            evaluatedAt: context.evaluatedAt
+          })
+        );
+      }
+
+      return alerts;
+    }
+  });
+}
+
+// =============================================
+// RULE-STATION-001
+// ESTACIÓN SIN REGISTROS
+// =============================================
+
+const unavailableStationRule = Object.freeze({
+  id: "RULE-STATION-001",
+  category: AlertCategory.STATION,
+  title: "Estación sin registros",
+
+  recommendationIds: Object.freeze([
+    "REC-MONITORING-001"
+  ]),
+
+  // IF: al menos una estación no contiene
+  // registros disponibles.
+  when(context) {
+    return stationTypes.some(
+      (stationType) =>
+        !hasReading(context, stationType)
+    );
+  },
+
+  // THEN: generar una alerta por cada
+  // estación sin registros.
+  then(context) {
+    const alerts = [];
+
+    for (const stationType of stationTypes) {
+      if (hasReading(context, stationType)) {
+        continue;
+      }
+
+      const stationName =
+        stationNames[stationType];
+
+      alerts.push(
+        createAlert({
+          ruleId: "RULE-STATION-001",
+
+          scopeId: getStationScopeId(
+            context,
+            stationType
+          ),
+
+          severity: AlertSeverity.WARNING,
+          category: AlertCategory.STATION,
+          title: "Estación sin registros",
+
+          description:
+            `No existen registros disponibles de la ` +
+            `${stationName}. No es posible evaluar ` +
+            `sus condiciones actuales.`,
+
+          // No existen mediciones reales
+          // que puedan utilizarse como evidencia.
+          evidence: [],
+
+          recommendationIds: [
+            "REC-MONITORING-001"
+          ],
+
+          evaluatedAt: context.evaluatedAt
+        })
+      );
+    }
+
+    return alerts;
+  }
+});
+
+// =============================================
+// RULE-STATION-002
+// MEDICIONES DESACTUALIZADAS
+// =============================================
+
+const staleMeasurementsRule =
+  createStationStatusRule({
+    id: "RULE-STATION-002",
+    status: AssessmentStatus.STALE,
+    severity: AlertSeverity.WARNING,
+    title: "Mediciones desactualizadas",
+
+    recommendationIds: [
+      "REC-MONITORING-002"
+    ],
+
+    describe({ stationName, count }) {
+      return (
+        `Se detectaron ${count} mediciones ` +
+        `desactualizadas en la ${stationName}. ` +
+        `Estos valores no deben utilizarse para ` +
+        `determinar las condiciones actuales.`
+      );
+    }
+  });
+
+// =============================================
+// RULE-STATION-003
+// MEDICIONES INVÁLIDAS
+// =============================================
+
+const invalidMeasurementsRule =
+  createStationStatusRule({
+    id: "RULE-STATION-003",
+    status: AssessmentStatus.INVALID,
+    severity: AlertSeverity.WARNING,
+    title: "Mediciones inválidas",
+
+    recommendationIds: [
+      "REC-MONITORING-003"
+    ],
+
+    describe({ stationName, count }) {
+      return (
+        `Se detectaron ${count} mediciones ` +
+        `inválidas en la ${stationName}. ` +
+        `No pueden utilizarse debido a problemas ` +
+        `de calidad o consistencia.`
+      );
+    }
+  });
+
+// =============================================
+// RULE-STATION-004
+// MEDICIONES FALTANTES
+// =============================================
+
+const missingMeasurementsRule =
+  createStationStatusRule({
+    id: "RULE-STATION-004",
+    status: AssessmentStatus.NO_DATA,
+    severity: AlertSeverity.WARNING,
+    title: "Mediciones faltantes",
+
+    recommendationIds: [
+      "REC-MONITORING-004"
+    ],
+
+    describe({ stationName, count }) {
+      return (
+        `La ${stationName} contiene ${count} ` +
+        `variables sin mediciones disponibles. ` +
+        `El análisis puede encontrarse limitado ` +
+        `por la falta de información.`
+      );
+    }
+  });
+
+// =============================================
+// RULE-STATION-006
+// AUSENCIA DE REFERENCIAS APLICABLES
+// =============================================
+
+const unavailableReferencesRule =
+  createStationStatusRule({
+    id: "RULE-STATION-006",
+    status: AssessmentStatus.NO_REFERENCE,
+    severity: AlertSeverity.INFO,
+    title: "Referencias agronómicas no disponibles",
+
+    recommendationIds: [
+      "REC-MONITORING-005"
+    ],
+
+    // Excluir variables que intencionalmente
+    // no utilizan referencias generales.
+    filter(assessment) {
+      return requiresReference(
+        assessment.stationType,
+        assessment.variable
+      );
+    },
+
+    describe({ stationName, count }) {
+      return (
+        `Se identificaron ${count} variables de la ` +
+        `${stationName} sin referencias agronómicas ` +
+        `aplicables. Las mediciones pueden consultarse, ` +
+        `pero no es posible determinar si se encuentran ` +
+        `dentro de condiciones adecuadas para la planta.`
+      );
+    }
+  });
+
+// =============================================
+// CATÁLOGO DE REGLAS TÉCNICAS
+// =============================================
+
+export const stationRules = Object.freeze([
+  unavailableStationRule,
+  staleMeasurementsRule,
+  invalidMeasurementsRule,
+  missingMeasurementsRule,
+
+  // RULE-STATION-005:
+  // Pendiente de compatibilidad temporal
+  // entre estaciones en AGR-019.
+
+  unavailableReferencesRule
+
+  // RULE-STATION-007:
+  // Pendiente de información de errores
+  // proporcionada por la capa de servicios.
+]);
+
+// =============================================
+// EVALUACIÓN DE REGLAS TÉCNICAS
+// =============================================
+
+export function evaluateStationRules(context) {
+  return evaluateRules(
+    stationRules,
+    context
+  );
+}
