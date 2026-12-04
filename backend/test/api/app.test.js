@@ -99,7 +99,7 @@ test("La página principal devuelve HTML correctamente", async () => {
     response.headers.get("content-type"),
     /text\/html/
   );
-  assert.match(html, /<title>AgroSmart<\/title>/);
+  assert.match(html, /<title>AgroSmart \| Monitoreo inteligente<\/title>/);
 });
 
 // TEST-06
