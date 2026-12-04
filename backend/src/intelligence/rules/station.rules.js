@@ -14,6 +14,10 @@ import {
   evaluateRules
 } from "./rule.helpers.js";
 
+import {
+  CompatibilityReason
+} from "../compatibility.js";
+
 // =============================================
 // ESTACIONES MONITOREADAS
 // =============================================
@@ -102,6 +106,39 @@ function getAffectedAssessments({
   );
 }
 
+// Obtener una evidencia temporal representativa
+// de cada estación.
+//
+// La fecha de medición pertenece al registro
+// completo de la estación.
+
+function getTemporalEvidence(context, stationType) {
+  const usableStatuses = [
+    AssessmentStatus.NORMAL,
+    AssessmentStatus.WARNING,
+    AssessmentStatus.CRITICAL,
+    AssessmentStatus.NO_REFERENCE
+  ];
+
+  const assessment = getStationAssessments(
+    context,
+    stationType
+  ).find(
+    (item) =>
+      usableStatuses.includes(item.status) &&
+      Number.isFinite(item.value) &&
+      typeof item.measuredAt === "string" &&
+      Number.isFinite(Date.parse(item.measuredAt)) &&
+      Date.parse(item.measuredAt) ===
+        Date.parse(
+          context.readings[stationType]?.measuredAt
+        )
+  );
+
+  return assessment
+    ? createEvidence(assessment)
+    : null;
+}
 // =============================================
 // CONSTRUCCIÓN DE REGLAS TÉCNICAS
 // =============================================
@@ -350,6 +387,117 @@ const missingMeasurementsRule =
   });
 
 // =============================================
+// RULE-STATION-005
+// INCOMPATIBILIDAD TEMPORAL ENTRE ESTACIONES
+// =============================================
+
+const temporalIncompatibilityRule = Object.freeze({
+  id: "RULE-STATION-005",
+  category: AlertCategory.STATION,
+
+  title: "Incompatibilidad temporal entre estaciones",
+
+  recommendationIds: Object.freeze([
+    "REC-MONITORING-006"
+  ]),
+
+  // IF: ambas estaciones tienen registros
+  // vigentes, pero presentan un desfase
+  // temporal superior al límite permitido.
+  when(context) {
+    const compatibility = context.compatibility;
+
+    if (!compatibility) {
+      return false;
+    }
+
+    return (
+      compatibility.soilAvailable === true &&
+      compatibility.weatherAvailable === true &&
+      compatibility.soilFresh === true &&
+      compatibility.weatherFresh === true &&
+      compatibility.sourcesCompatible === true &&
+
+      Number.isFinite(
+        compatibility.timeSkewSeconds
+      ) &&
+
+      compatibility.temporallyCompatible === false &&
+
+      compatibility.reasons.includes(
+        CompatibilityReason.TIME_SKEW_EXCEEDED
+      )
+    );
+  },
+
+  // THEN: generar una alerta técnica
+  // que explique el desfase detectado.
+  then(context) {
+    const compatibility = context.compatibility;
+
+    const soilId = getStationScopeId(
+      context,
+      "soil"
+    );
+
+    const weatherId = getStationScopeId(
+      context,
+      "weather"
+    );
+
+    const soilEvidence = getTemporalEvidence(
+      context,
+      "soil"
+    );
+
+    const weatherEvidence = getTemporalEvidence(
+      context,
+      "weather"
+    );
+
+    const evidence = [
+      soilEvidence,
+      weatherEvidence
+    ].filter(
+      (item) => item !== null
+    );
+
+    const description =
+      `Las mediciones de las estaciones presentan ` +
+      `un desfase temporal de ` +
+      `${compatibility.timeSkewSeconds} segundos, ` +
+      `superior al máximo permitido de ` +
+      `${compatibility.maxTimeSkewSeconds} segundos. ` +
+      `Las mediciones individuales pueden evaluarse ` +
+      `cuando su calidad lo permita, pero no deben ` +
+      `utilizarse para inferencias combinadas entre ` +
+      `ambas estaciones.`;
+
+    return createAlert({
+      ruleId: "RULE-STATION-005",
+
+      scopeId: `${soilId}:${weatherId}`,
+
+      severity: AlertSeverity.WARNING,
+
+      category: AlertCategory.STATION,
+
+      title: "Incompatibilidad temporal entre estaciones",
+
+      description,
+
+      evidence,
+
+      recommendationIds: [
+        "REC-MONITORING-006"
+      ],
+
+      evaluatedAt: context.evaluatedAt
+    });
+  }
+});
+
+// =============================================
 // RULE-STATION-006
 // AUSENCIA DE REFERENCIAS APLICABLES
 // =============================================
@@ -389,16 +537,16 @@ const unavailableReferencesRule =
 // CATÁLOGO DE REGLAS TÉCNICAS
 // =============================================
 
+// =============================================
+// CATÁLOGO DE REGLAS TÉCNICAS
+// =============================================
+
 export const stationRules = Object.freeze([
   unavailableStationRule,
   staleMeasurementsRule,
   invalidMeasurementsRule,
   missingMeasurementsRule,
-
-  // RULE-STATION-005:
-  // Pendiente de compatibilidad temporal
-  // entre estaciones en AGR-019.
-
+  temporalIncompatibilityRule,
   unavailableReferencesRule
 
   // RULE-STATION-007:

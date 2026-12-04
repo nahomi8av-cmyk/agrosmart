@@ -29,6 +29,19 @@ import {
   getRecommendationTemplate
 } from "../../src/intelligence/recommendations.js";
 
+import {
+  evaluateStationCompatibility
+} from "../../src/intelligence/compatibility.js";
+
+import {
+  combinedRules,
+  evaluateCombinedRules
+} from "../../src/intelligence/rules/combined.rules.js";
+
+import {
+  recommendationCatalog
+} from "../../src/intelligence/recommendations.js";
+
 // =============================================
 // CONFIGURACIÓN Y FUNCIONES AUXILIARES
 // =============================================
@@ -77,6 +90,16 @@ function createContext(scenario) {
     })
   ];
 
+  const compatibility = evaluateStationCompatibility({
+  soil: scenario.soil,
+  weather: scenario.weather,
+  evaluatedAt: scenario.evaluatedAt,
+  plantConfig,
+  soilMaxAgeSeconds: 600,
+  weatherMaxAgeSeconds: 600,
+  maxStationTimeSkewSeconds: 300
+});
+
   return {
     assessments,
 
@@ -86,6 +109,7 @@ function createContext(scenario) {
     },
 
     plantConfig,
+    compatibility,
     evaluatedAt: scenario.evaluatedAt
   };
 }
@@ -553,12 +577,20 @@ const stationCases = [
     recommendationId: "REC-MONITORING-004"
   },
   {
+  scenario: "MOCK-11",
+  ruleId: "RULE-STATION-005",
+  severity: "warning",
+  evidenceCounts: [2],
+  recommendationId: "REC-MONITORING-006"
+},
+  {
     scenario: "MOCK-12",
     ruleId: "RULE-STATION-006",
     severity: "info",
     evidenceCounts: [7, 3],
     recommendationId: "REC-MONITORING-005"
   }
+  
 ];
 
 for (const item of stationCases) {
@@ -616,34 +648,56 @@ for (const item of stationCases) {
 // 3 PRUEBAS
 // =============================================
 
-test("Las veintiuna reglas tienen identificadores únicos y no generan alertas en condiciones normales", () => {
+test("Las veintiocho reglas tienen identificadores únicos, recomendaciones registradas y no generan alertas en condiciones normales", () => {
   const rules = [
     ...soilRules,
     ...weatherRules,
-    ...stationRules
+    ...stationRules,
+    ...combinedRules
   ];
 
   assert.equal(soilRules.length, 10);
   assert.equal(weatherRules.length, 6);
-  assert.equal(stationRules.length, 5);
+  assert.equal(stationRules.length, 6);
+  assert.equal(combinedRules.length, 6);
 
-  assert.equal(rules.length, 21);
+  assert.equal(rules.length, 28);
 
   assert.equal(
     new Set(
       rules.map((rule) => rule.id)
     ).size,
-    21
+    28
   );
+
+  const usedRecommendationIds = new Set();
 
   for (const rule of rules) {
     assert.equal(typeof rule.when, "function");
     assert.equal(typeof rule.then, "function");
 
     for (const id of rule.recommendationIds) {
-      assert.ok(getRecommendationTemplate(id));
+      assert.ok(
+        getRecommendationTemplate(id),
+        `${rule.id}: recomendación no registrada ${id}`
+      );
+
+      usedRecommendationIds.add(id);
     }
   }
+
+  // Comprobar la cobertura completa del catálogo.
+  const registeredIds = Object.keys(
+    recommendationCatalog
+  );
+
+  assert.equal(registeredIds.length, 19);
+  assert.equal(usedRecommendationIds.size, 19);
+
+  assert.deepEqual(
+    [...usedRecommendationIds].sort(),
+    [...registeredIds].sort()
+  );
 
   const context = createContext(
     getScenario()
@@ -661,6 +715,11 @@ test("Las veintiuna reglas tienen identificadores únicos y no generan alertas e
 
   assert.deepEqual(
     evaluateStationRules(context),
+    []
+  );
+
+  assert.deepEqual(
+    evaluateCombinedRules(context),
     []
   );
 });
