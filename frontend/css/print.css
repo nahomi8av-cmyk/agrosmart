@@ -1,0 +1,138 @@
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body:has(#report-document) {
+    background-color: #ffffff;
+
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body:has(#report-document) .app-sidebar,
+  body:has(#report-document) .app-header,
+  body:has(#report-document) .app-footer,
+  body:has(#report-document) .sidebar-overlay,
+  body:has(#report-document) .skip-link,
+  body:has(#report-document) .toast-container,
+  body:has(#report-document) .page-heading,
+  body:has(#report-document) .report-delivery {
+    display: none !important;
+  }
+
+  body:has(#report-document) .app,
+  body:has(#report-document) .app-main {
+    display: block;
+    min-height: 0;
+    margin: 0;
+  }
+
+  body:has(#report-document) .page-content {
+    display: block;
+
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  #report-document {
+    display: block;
+
+    width: 100%;
+    padding: 0;
+
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #report-document > * {
+    margin-bottom: 18px;
+  }
+
+  .report-document-header,
+  .report-title,
+  .report-metadata,
+  .report-indicator-grid,
+  .report-summary,
+  .report-statistics,
+  .report-alert,
+  .expert-recommendation-card {
+    break-inside: avoid;
+  }
+
+  .report-document-header {
+    padding-bottom: 14px;
+  }
+
+  .report-metadata {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    padding: 12px;
+  }
+
+  .report-indicator-grid {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  .report-indicator-grid .station-stat {
+    padding: 8px;
+  }
+
+  .report-indicator-grid .station-stat-icon {
+    display: none;
+  }
+
+  .report-station-grid,
+  .expert-recommendation-grid {
+    display: block;
+  }
+
+  .report-station,
+  .expert-recommendation-card {
+    margin-bottom: 14px;
+  }
+
+  .report-section {
+    padding-top: 14px;
+  }
+
+  .report-section h2,
+  .report-station-header {
+    break-after: avoid;
+  }
+
+  .report-table {
+    min-width: 0;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table tr {
+    break-inside: avoid;
+  }
+
+  #report-document .table-container {
+    overflow: visible;
+  }
+
+  #report-document .card {
+    box-shadow: none;
+  }
+
+  #report-document .status-badge {
+    white-space: normal;
+  }
+
+  .report-document-footer {
+    break-inside: avoid;
+  }
+}

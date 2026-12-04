@@ -1,0 +1,684 @@
+/* ========================================
+   ADAPTACIÓN DEL DASHBOARD
+   ======================================== */
+
+@media (max-width: 1200px) {
+  .dashboard-analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-overview {
+    flex-wrap: wrap;
+  }
+
+  .overview-stats {
+    width: 100%;
+    justify-content: flex-start;
+
+    padding-top: var(--space-4);
+    padding-left: 0;
+
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-overview {
+    padding: var(--space-4);
+  }
+
+  .overview-main {
+    gap: var(--space-3);
+  }
+
+  .overview-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .overview-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .station-card {
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+
+  .station-card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .chart-statistics {
+    gap: var(--space-2);
+  }
+
+  .chart-statistic {
+    padding: var(--space-2);
+  }
+
+  .chart-statistic strong {
+    font-size: var(--font-size-base);
+  }
+
+  .agrobot-banner {
+    padding: var(--space-4);
+  }
+
+  .agrobot-banner > .button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   ADAPTACIÓN DE ESTACIONES
+   ======================================== */
+
+@media (max-width: 640px) {
+  .station-overview {
+    padding: var(--space-4);
+  }
+
+  .station-overview-identity {
+    gap: var(--space-3);
+  }
+
+  .station-overview-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .station-overview-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .station-overview-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .station-stat {
+    padding: var(--space-3);
+  }
+
+  .station-metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ========================================
+   ADAPTACIÓN DE LA BRÚJULA
+   ======================================== */
+
+@media (max-width: 640px) {
+  .wind-compass-body {
+    gap: var(--space-4);
+  }
+
+  .wind-compass {
+    width: 120px;
+    height: 120px;
+  }
+
+  .wind-compass-value {
+    font-size: var(--font-size-3xl);
+  }
+}
+
+/* ========================================
+   ADAPTACIÓN DEL HISTORIAL
+   ======================================== */
+
+@media (max-width: 1100px) {
+  .history-filter-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .history-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-chart-container {
+    height: 260px;
+  }
+
+  .history-stat-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .history-stat-card {
+    padding: var(--space-3);
+  }
+
+  .history-stat-reading strong {
+    font-size: var(--font-size-2xl);
+  }
+
+  .history-stat-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .history-stat-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ========================================
+   ADAPTACIÓN DE ALERTAS Y RECOMENDACIONES
+   ======================================== */
+
+@media (max-width: 900px) {
+  .alert-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .expert-alert-card,
+  .expert-recommendation-card,
+  .alert-filters {
+    padding: var(--space-4);
+  }
+
+  .expert-alert-identity h3 {
+    font-size: var(--font-size-base);
+  }
+
+  .expert-alert-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .expert-alert-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .expert-alert-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .expert-recommendation-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ========================================
+   ADAPTACIÓN DE AGROBOT
+   ======================================== */
+
+@media (max-width: 640px) {
+  .chat-panel {
+    height: calc(100dvh - 200px);
+    min-height: 480px;
+  }
+
+  .chat-header {
+    padding: var(--space-3);
+  }
+
+  .chat-header-avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .chat-header-avatar svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .chat-messages {
+    padding: var(--space-3);
+    gap: var(--space-4);
+  }
+
+  .chat-welcome h2 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .chat-welcome-icon {
+    width: 60px;
+    height: 60px;
+  }
+
+  .chat-welcome-icon svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .chat-suggestions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat-message {
+    gap: var(--space-2);
+  }
+
+  .chat-message-content {
+    max-width: calc(100% - 38px);
+  }
+
+  .chat-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .chat-avatar svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .chat-bubble {
+    padding: var(--space-3);
+  }
+
+  .chat-composer {
+    padding: var(--space-3);
+  }
+
+  .chat-composer-details {
+    justify-content: flex-end;
+  }
+
+  .chat-composer-details > span:first-child {
+    display: none;
+  }
+}
+
+/* ========================================
+   ADAPTACIÓN DE REPORTES
+   ======================================== */
+
+@media screen and (max-width: 640px) {
+  .report-document {
+    padding: var(--space-4);
+    gap: var(--space-6);
+  }
+
+  .report-brand h2 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .report-brand img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .report-metadata {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+
+  .report-indicator-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: var(--space-2);
+  }
+
+  .report-indicator-grid .station-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-3);
+  }
+
+  .report-summary {
+    padding: var(--space-3);
+    gap: var(--space-3);
+  }
+
+  .report-station-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-document-footer > span {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .report-delivery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ========================================
+   ESTRUCTURA GENERAL RESPONSIVE
+   ======================================== */
+
+@media screen and (max-width: 1024px) {
+  :root {
+    --content-padding: 24px;
+    --header-height: 64px;
+  }
+
+  .app-main {
+    margin-left: 0;
+  }
+
+  .app-sidebar {
+    width: min(300px, calc(100vw - 40px));
+
+    transform: translateX(-100%);
+    visibility: hidden;
+
+    box-shadow: var(--shadow-lg);
+    overscroll-behavior: contain;
+
+    transition:
+      transform var(--transition-normal),
+      visibility var(--transition-normal);
+  }
+
+  .app.sidebar-open .app-sidebar {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .sidebar-scroll-lock {
+    overflow: hidden;
+  }
+
+  .sidebar-brand {
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+
+  .sidebar-close-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sidebar-brand-name {
+    font-size: var(--font-size-xl);
+  }
+
+  .sidebar-brand-description {
+    font-size: 10px;
+  }
+
+  .sidebar-logo {
+    width: 38px;
+    height: 38px;
+  }
+
+  .app-header {
+    gap: var(--space-3);
+  }
+
+  .dashboard-analysis-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toast-container {
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+}
+
+/* ========================================
+   DISPOSITIVOS MÓVILES
+   ======================================== */
+
+@media screen and (max-width: 640px) {
+  :root {
+    --content-padding: 16px;
+    --header-height: 60px;
+  }
+
+  h1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  h2 {
+    font-size: var(--font-size-lg);
+  }
+
+  .page-heading {
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+
+  .page-heading-description {
+    font-size: var(--font-size-sm);
+  }
+
+  .page-sections {
+    gap: var(--space-5);
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
+
+  .card-header {
+    margin-bottom: var(--space-4);
+  }
+
+  .card-title {
+    font-size: var(--font-size-base);
+  }
+
+  /* Encabezado */
+
+  .app-header {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--content-padding);
+  }
+
+  .header-left {
+    flex: 1;
+    gap: var(--space-2);
+  }
+
+  .header-page-group {
+    font-size: 10px;
+  }
+
+  .header-page-title {
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .header-actions {
+    gap: var(--space-2);
+  }
+
+  .source-badge {
+    gap: var(--space-1);
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .source-badge svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .app-header .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-header .icon-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Tarjetas de mediciones */
+
+  .metric-grid,
+  .station-metric-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: var(--space-3);
+  }
+
+  .metric-card {
+    min-height: 200px;
+    padding: var(--space-3);
+    gap: var(--space-3);
+  }
+
+  .metric-card-header {
+    gap: var(--space-2);
+    align-items: flex-start;
+  }
+
+  .metric-card-title {
+    font-size: var(--font-size-xs);
+  }
+
+  .metric-card-value {
+    font-size: var(--font-size-3xl);
+  }
+
+  .metric-card-unit {
+    font-size: var(--font-size-xs);
+  }
+
+  .metric-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .metric-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .metric-card-details {
+    font-size: 11px;
+  }
+
+  .metric-card-timestamp {
+    align-items: flex-start;
+  }
+
+  .status-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  /* Resumen de estaciones */
+
+  .station-overview-stats {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: var(--space-3);
+  }
+
+  .station-overview-stats .station-stat {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Estado general */
+
+  .overview-title {
+    font-size: var(--font-size-xl);
+  }
+
+  .overview-main {
+    width: 100%;
+  }
+
+  .overview-stats {
+    justify-content: space-around;
+    gap: var(--space-2);
+  }
+
+  .overview-stat {
+    min-width: 0;
+  }
+
+  .overview-stat-value {
+    font-size: var(--font-size-3xl);
+  }
+
+  /* Brújula */
+
+  .wind-compass-card {
+    grid-column: 1 / -1;
+  }
+
+  /* Formularios y acciones */
+
+  .page-heading-actions {
+    width: 100%;
+  }
+
+  .page-heading-actions > .button {
+    flex: 1;
+  }
+
+  .dashboard-updated {
+    width: 100%;
+  }
+
+  /* AgroBot */
+
+  .chat-panel {
+    padding: 0;
+  }
+
+  /* Pie de página */
+
+  .app-footer {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}
+
+/* ========================================
+   PANTALLAS MUY ESTRECHAS
+   ======================================== */
+
+@media screen and (max-width: 380px) {
+  :root {
+    --content-padding: 12px;
+  }
+
+  .metric-grid,
+  .station-metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header-page-title {
+    font-size: 12px;
+  }
+
+  .source-badge {
+    white-space: normal;
+    max-width: 100px;
+  }
+
+  .chat-header {
+    flex-wrap: wrap;
+  }
+
+  .history-stat-card {
+    padding: var(--space-3);
+  }
+
+  .history-stat-header {
+    flex-wrap: wrap;
+  }
+
+  .report-document {
+    padding: var(--space-3);
+  }
+}

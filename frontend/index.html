@@ -2,88 +2,118 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
 
   <meta
     name="description"
-    content="AgroSmart - Sistema inteligente de monitoreo agroambiental."
+    content="AgroSmart - Sistema inteligente de monitoreo agroambiental mediante IoT e Inteligencia Artificial."
   >
 
-  <title>AgroSmart</title>
+  <meta name="theme-color" content="#123d2b">
+
+  <title>AgroSmart | Monitoreo inteligente</title>
+
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="./assets/icons/favicon.svg"
+  >
 
   <link rel="stylesheet" href="./css/styles.css">
-  <script type="module" src="./js/pages/dashboard.js"></script>
+
+  <script defer src="./assets/vendor/lucide.min.js"></script>
+<script defer src="./assets/vendor/chart.umd.js"></script>
+<script type="module" src="./js/app.js"></script>
+
 </head>
+
 <body>
-  <main class="welcome">
-    <div class="brand-icon" aria-hidden="true">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="40"
-        height="40"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+  <a class="skip-link" href="#page-content">
+    Ir al contenido principal
+  </a>
+
+  <div id="app" class="app">
+
+    <!-- Menú lateral -->
+    <aside
+      id="app-sidebar"
+      class="app-sidebar"
+      aria-label="Menú lateral"
+    ></aside>
+
+    <!-- Fondo del menú móvil -->
+    <div
+      id="sidebar-overlay"
+      class="sidebar-overlay"
+      aria-hidden="true"
+      hidden
+    ></div>
+
+    <!-- Área principal de la aplicación -->
+    <div class="app-main">
+
+      <!-- Encabezado superior -->
+      <header
+        id="app-header"
+        class="app-header"
+      ></header>
+
+      <!-- Contenido dinámico -->
+      <main
+        id="page-content"
+        class="page-content"
+        tabindex="-1"
       >
-        <path d="M7 20h10"/>
-        <path d="M10 20c5.5-2.5.8-6.4 3-10"/>
-        <path d="M9.5 9.4c1.1.8 1.8 2.2 2.1 3.7-2 .4-3.5.4-4.8-.3C5.4 12.1 4.5 10.6 4 8c2.8-.5 4.4.5 5.5 1.4Z"/>
-        <path d="M14.1 6a7 7 0 0 0-1.1 4c2.6-.1 4.5-1 5.6-2.4C19.7 6.2 20 4.4 20 3c-2.7 0-4.7 1.1-5.9 3Z"/>
-      </svg>
+        <div class="app-loading" role="status">
+          <div
+            class="loading-spinner"
+            aria-hidden="true"
+          ></div>
+
+          <p>Iniciando AgroSmart...</p>
+        </div>
+      </main>
+
+      <!-- Pie de página -->
+      <footer
+        id="app-footer"
+        class="app-footer"
+      >
+        <p>
+          AgroSmart &copy; 2026
+        </p>
+
+        <p>
+          Monitoreo agroambiental inteligente
+        </p>
+      </footer>
+
     </div>
 
-    <p class="eyebrow">
-      Prototipo de Inteligencia Artificial
-    </p>
+  </div>
 
-    <h1>AgroSmart<span>.</span></h1>
+  <!-- Contenedor de notificaciones -->
+  <div
+    id="toast-container"
+    class="toast-container"
+    aria-live="polite"
+    aria-atomic="false"
+  ></div>
 
-    <h2>Monitoreo agroambiental inteligente.</h2>
+  <!-- Aviso cuando JavaScript está deshabilitado -->
+  <noscript>
+    <div class="noscript-message">
+      <h1>AgroSmart</h1>
 
-    <p class="description">
-      Tecnología y conocimiento para comprender mejor
-      las condiciones de tu planta.
-    </p>
-
-    <section class="status-card" aria-label="Estado del sistema">
-      <div class="status-header" role="status">
-        <span
-          id="status-indicator"
-          class="status-indicator"
-          data-status="loading"
-          aria-hidden="true"
-        ></span>
-
-        <div>
-          <h3 id="status-title">Verificando conexión...</h3>
-          <p id="status-message">Consultando la API de AgroSmart.</p>
-        </div>
-      </div>
-
-      <dl class="status-details">
-        <div class="status-row">
-          <dt>Servicio</dt>
-          <dd id="service-name">—</dd>
-        </div>
-
-        <div class="status-row">
-          <dt>Versión</dt>
-          <dd id="service-version">—</dd>
-        </div>
-
-        <div class="status-row">
-          <dt>Fuente de datos</dt>
-          <dd id="data-source">—</dd>
-        </div>
-      </dl>
-    </section>
-
-    <footer>
-      Proyecto en desarrollo · 2026
-    </footer>
-  </main>
+      <p>
+        Es necesario habilitar JavaScript en tu navegador
+        para utilizar el sistema de monitoreo.
+      </p>
+    </div>
+  </noscript>
 </body>
 </html>
