@@ -198,7 +198,15 @@ export const recommendationCatalog = Object.freeze({
     title: "Completar las referencias agronómicas",
     description:
       "Identificar la especie, el sustrato y los métodos de medición para establecer referencias agronómicas aplicables."
-  })
+  }),
+
+  "REC-MONITORING-006": createRecommendationTemplate({
+  id: "REC-MONITORING-006",
+  category: RecommendationCategory.MONITORING,
+  title: "Verificar la sincronización temporal de las estaciones",
+  description:
+    "Comprobar la sincronización de los relojes, la frecuencia de registro y la transmisión de ambas estaciones antes de relacionar sus mediciones."
+})
 });
 
 // =============================================

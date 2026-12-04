@@ -19,10 +19,10 @@ const baseOptions = {
 };
 
 // RECOMMENDATION-TEST-01
-test("El catálogo contiene dieciocho plantillas válidas e inmutables", () => {
+test("El catálogo contiene diecinueve plantillas válidas e inmutables", () => {
   assert.equal(
     Object.keys(recommendationCatalog).length,
-    18
+    19
   );
 
   assert.ok(

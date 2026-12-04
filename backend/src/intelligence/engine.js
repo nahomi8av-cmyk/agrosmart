@@ -8,6 +8,11 @@ import {
 } from "./knowledge/thresholds.js";
 
 import {
+  evaluateStationCompatibility,
+  CompatibilityReason
+} from "./compatibility.js";
+
+import {
   evaluateSoilRules
 } from "./rules/soil.rules.js";
 
@@ -20,15 +25,17 @@ import {
 } from "./rules/station.rules.js";
 
 import {
+  evaluateCombinedRules
+} from "./rules/combined.rules.js";
+
+import {
   AlertSeverity,
-  AlertCategory,
-  getRecommendationPriority
+  AlertCategory
 } from "./rules/rule.helpers.js";
 
 import {
-  RecommendationPriority,
-  createRecommendation
-} from "./recommendations.js";
+  consolidateRecommendations
+} from "./consolidation.js";
 
 // =============================================
 // ESTADOS GENERALES DEL ANÁLISIS
@@ -48,19 +55,13 @@ export const DataStatus = Object.freeze({
 });
 
 // =============================================
-// ORDEN DE SEVERIDADES Y PRIORIDADES
+// ORDEN DE SEVERIDADES
 // =============================================
 
 const severityRank = Object.freeze({
   [AlertSeverity.CRITICAL]: 3,
   [AlertSeverity.WARNING]: 2,
   [AlertSeverity.INFO]: 1
-});
-
-const priorityRank = Object.freeze({
-  [RecommendationPriority.HIGH]: 3,
-  [RecommendationPriority.MEDIUM]: 2,
-  [RecommendationPriority.LOW]: 1
 });
 
 const usableStatuses = Object.freeze([
@@ -84,7 +85,8 @@ function validateAnalysisOptions({
   evaluatedAt,
   plantConfig,
   soilMaxAgeSeconds,
-  weatherMaxAgeSeconds
+  weatherMaxAgeSeconds,
+  maxStationTimeSkewSeconds
 }) {
   if (
     typeof evaluatedAt !== "string" ||
@@ -117,6 +119,17 @@ function validateAnalysisOptions({
         "La antigüedad máxima de las mediciones no es válida."
       );
     }
+  }
+
+  if (
+    !Number.isSafeInteger(
+      maxStationTimeSkewSeconds
+    ) ||
+    maxStationTimeSkewSeconds < 0
+  ) {
+    throw new Error(
+      "El desfase máximo entre estaciones no es válido."
+    );
   }
 }
 
@@ -227,8 +240,7 @@ export function determineOverallStatus({
     return OverallStatus.ATTENTION;
   }
 
-  // 3. Comprobar si existen datos y
-  // conocimiento suficientes.
+  // 3. Comprobar disponibilidad y conocimiento.
   if (
     dataStatus !== DataStatus.COMPLETE ||
     referenceMode === "unavailable"
@@ -236,9 +248,6 @@ export function determineOverallStatus({
     return OverallStatus.INSUFFICIENT_DATA;
   }
 
-  // Estas claves solamente identifican las
-  // variables que requieren referencias.
-  // No se utilizan aquí sus límites numéricos.
   for (const stationType of ["soil", "weather"]) {
     const requiredVariables = Object.keys(
       demoThresholds[stationType]
@@ -263,8 +272,8 @@ export function determineOverallStatus({
     }
   }
 
-  // 4. Todas las condiciones evaluables
-  // se encuentran dentro de sus referencias.
+  // 4. Las condiciones evaluables se encuentran
+  //    dentro de sus referencias.
   return OverallStatus.NORMAL;
 }
 
@@ -292,71 +301,98 @@ export function sortAlerts(alerts) {
 // CONSTRUCCIÓN DE RECOMENDACIONES
 // =============================================
 
+// Se conserva esta función pública para mantener
+// compatibilidad con AGR-018.
+//
+// La implementación se delega al nuevo componente
+// de consolidación desarrollado en AGR-019.
+
 export function buildRecommendations(alerts) {
-  const grouped = new Map();
+  return consolidateRecommendations(alerts);
+}
 
-  for (const alert of alerts) {
-    const priority = getRecommendationPriority(
-      alert.severity
+// =============================================
+// DESCRIPCIÓN DE COMPATIBILIDAD
+// =============================================
+
+function describeCompatibility(compatibility) {
+  if (compatibility.canCombine) {
+    return (
+      "Los registros de ambas estaciones cumplen " +
+      "los criterios de compatibilidad configurados."
     );
+  }
 
-    for (const id of alert.recommendationIds) {
-      if (!grouped.has(id)) {
-        grouped.set(id, {
-          id,
-          priority,
-          reasons: new Set(),
-          relatedAlertIds: new Set()
-        });
-      }
+  const reasons = [];
 
-      const current = grouped.get(id);
+  for (const reason of compatibility.reasons) {
+    switch (reason) {
+      case CompatibilityReason.SOIL_UNAVAILABLE:
+        reasons.push(
+          "ausencia de registros de suelo"
+        );
+        break;
 
-      // Conservar la prioridad más alta.
-      if (
-        priorityRank[priority] >
-        priorityRank[current.priority]
-      ) {
-        current.priority = priority;
-      }
+      case CompatibilityReason.WEATHER_UNAVAILABLE:
+        reasons.push(
+          "ausencia de registros meteorológicos"
+        );
+        break;
 
-      // Conservar las justificaciones.
-      current.reasons.add(alert.description);
+      case CompatibilityReason.SOIL_INVALID_TIMESTAMP:
+        reasons.push(
+          "fecha de medición del suelo inválida"
+        );
+        break;
 
-      // Conservar las alertas relacionadas.
-      current.relatedAlertIds.add(alert.id);
+      case CompatibilityReason.WEATHER_INVALID_TIMESTAMP:
+        reasons.push(
+          "fecha de medición meteorológica inválida"
+        );
+        break;
+
+      case CompatibilityReason.SOIL_STALE:
+        reasons.push(
+          "mediciones de suelo desactualizadas"
+        );
+        break;
+
+      case CompatibilityReason.WEATHER_STALE:
+        reasons.push(
+          "mediciones meteorológicas desactualizadas"
+        );
+        break;
+
+      case CompatibilityReason.SPATIAL_INCOMPATIBLE:
+        reasons.push(
+          "compatibilidad espacial no confirmada"
+        );
+        break;
+
+      case CompatibilityReason.SOURCE_INCOMPATIBLE:
+        reasons.push(
+          "fuentes de datos incompatibles"
+        );
+        break;
+
+      case CompatibilityReason.TIME_SKEW_EXCEEDED:
+        reasons.push(
+          `desfase temporal de ` +
+          `${compatibility.timeSkewSeconds} segundos ` +
+          `(máximo permitido: ` +
+          `${compatibility.maxTimeSkewSeconds} segundos)`
+        );
+        break;
     }
   }
 
-  const recommendations = Array.from(
-    grouped.values()
-  ).map((item) =>
-    createRecommendation({
-      id: item.id,
-      priority: item.priority,
-
-      reason: [...item.reasons].join(" "),
-
-      relatedAlertIds: [
-        ...item.relatedAlertIds
-      ]
-    })
-  );
-
-  // Ordenar primero las recomendaciones
-  // con mayor prioridad.
-  return recommendations.sort(
-    (first, second) => {
-      const difference =
-        priorityRank[second.priority] -
-        priorityRank[first.priority];
-
-      if (difference !== 0) {
-        return difference;
-      }
-
-      return first.id.localeCompare(second.id);
-    }
+  return (
+    `Las inferencias combinadas entre estaciones ` +
+    `se encuentran limitadas por: ` +
+    `${reasons.join("; ")}. ` +
+    `Las variables individuales y las reglas de ` +
+    `una misma estación pueden evaluarse cuando ` +
+    `sus condiciones particulares lo permitan.`
   );
 }
 
@@ -370,7 +406,8 @@ function createSummary({
   referenceMode,
   assessments,
   alerts,
-  recommendations
+  recommendations,
+  compatibility
 }) {
   const messages = [];
 
@@ -432,6 +469,11 @@ function createSummary({
     );
   }
 
+  // Incorporar las limitaciones de compatibilidad.
+  messages.push(
+    describeCompatibility(compatibility)
+  );
+
   const criticalCount = assessments.filter(
     (assessment) =>
       assessment.status === AssessmentStatus.CRITICAL
@@ -442,6 +484,11 @@ function createSummary({
       assessment.status === AssessmentStatus.WARNING
   ).length;
 
+  const combinedCount = alerts.filter(
+    (alert) =>
+      alert.category === AlertCategory.COMBINED
+  ).length;
+
   messages.push(
     `Variables evaluadas: ${assessments.length}. ` +
     `Condiciones críticas: ${criticalCount}. ` +
@@ -450,6 +497,7 @@ function createSummary({
 
   messages.push(
     `Alertas generadas: ${alerts.length}. ` +
+    `Alertas combinadas: ${combinedCount}. ` +
     `Recomendaciones generadas: ${recommendations.length}.`
   );
 
@@ -466,13 +514,15 @@ export function analyzeMeasurements({
   evaluatedAt,
   plantConfig,
   soilMaxAgeSeconds = 600,
-  weatherMaxAgeSeconds = 600
+  weatherMaxAgeSeconds = 600,
+  maxStationTimeSkewSeconds = 300
 }) {
   validateAnalysisOptions({
     evaluatedAt,
     plantConfig,
     soilMaxAgeSeconds,
-    weatherMaxAgeSeconds
+    weatherMaxAgeSeconds,
+    maxStationTimeSkewSeconds
   });
 
   // Normalizar el instante de evaluación.
@@ -490,8 +540,7 @@ export function analyzeMeasurements({
     plantConfig
   );
 
-  // Utilizar una configuración efectiva
-  // sin modificar la configuración original.
+  // No modificar la configuración original.
   const effectivePlantConfig = {
     ...plantConfig,
     referenceMode
@@ -523,18 +572,34 @@ export function analyzeMeasurements({
   ];
 
   // ===========================================
-  // 2. CONSTRUIR EL CONTEXTO DE INFERENCIA
+  // 2. EVALUAR COMPATIBILIDAD
+  // ===========================================
+
+  const compatibility =
+    evaluateStationCompatibility({
+      soil,
+      weather,
+      evaluatedAt: analysisDate,
+      plantConfig: effectivePlantConfig,
+      soilMaxAgeSeconds,
+      weatherMaxAgeSeconds,
+      maxStationTimeSkewSeconds
+    });
+
+  // ===========================================
+  // 3. CONSTRUIR EL CONTEXTO DE INFERENCIA
   // ===========================================
 
   const context = {
     assessments,
     readings,
     plantConfig: effectivePlantConfig,
+    compatibility,
     evaluatedAt: analysisDate
   };
 
   // ===========================================
-  // 3. EVALUAR LAS REGLAS DE PRODUCCIÓN
+  // 4. EVALUAR LAS 28 REGLAS DE PRODUCCIÓN
   // ===========================================
 
   const soilAlerts = evaluateSoilRules(
@@ -549,21 +614,23 @@ export function analyzeMeasurements({
     context
   );
 
-  // AGR-019 incorporará las reglas
-  // combinadas en esta sección.
+  const combinedAlerts = evaluateCombinedRules(
+    context
+  );
 
   // ===========================================
-  // 4. ORDENAR LAS ALERTAS
+  // 5. ORDENAR LAS ALERTAS
   // ===========================================
 
   const alerts = sortAlerts([
     ...soilAlerts,
     ...weatherAlerts,
-    ...stationAlerts
+    ...stationAlerts,
+    ...combinedAlerts
   ]);
 
   // ===========================================
-  // 5. GENERAR LAS RECOMENDACIONES
+  // 6. CONSOLIDAR RECOMENDACIONES
   // ===========================================
 
   const recommendations = buildRecommendations(
@@ -571,7 +638,7 @@ export function analyzeMeasurements({
   );
 
   // ===========================================
-  // 6. DETERMINAR LA DISPONIBILIDAD
+  // 7. DETERMINAR DISPONIBILIDAD
   // ===========================================
 
   const dataStatus = determineDataStatus(
@@ -579,7 +646,7 @@ export function analyzeMeasurements({
   );
 
   // ===========================================
-  // 7. DETERMINAR EL ESTADO GENERAL
+  // 8. DETERMINAR ESTADO GENERAL
   // ===========================================
 
   const overallStatus = determineOverallStatus({
@@ -590,7 +657,7 @@ export function analyzeMeasurements({
   });
 
   // ===========================================
-  // 8. GENERAR EL RESUMEN
+  // 9. GENERAR RESUMEN
   // ===========================================
 
   const summary = createSummary({
@@ -599,11 +666,12 @@ export function analyzeMeasurements({
     referenceMode,
     assessments,
     alerts,
-    recommendations
+    recommendations,
+    compatibility
   });
 
   // ===========================================
-  // 9. DEVOLVER EL RESULTADO DEL ANÁLISIS
+  // 10. DEVOLVER EL RESULTADO DEL ANÁLISIS
   // ===========================================
 
   return {

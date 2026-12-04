@@ -236,14 +236,14 @@ const expectedScenarios = {
   "MOCK-01": ["normal", "complete", 0, 0],
   "MOCK-02": ["attention", "complete", 1, 1],
   "MOCK-03": ["attention", "complete", 1, 1],
-  "MOCK-04": ["attention", "complete", 2, 2],
-  "MOCK-05": ["attention", "complete", 3, 3],
+  "MOCK-04": ["attention", "complete", 3, 2],
+  "MOCK-05": ["attention", "complete", 4, 3],
   "MOCK-06": ["insufficient_data", "partial", 1, 1],
   "MOCK-07": ["insufficient_data", "partial", 2, 1],
   "MOCK-08": ["insufficient_data", "unavailable", 2, 1],
   "MOCK-09": ["insufficient_data", "partial", 1, 1],
   "MOCK-10": ["normal", "complete", 0, 0],
-  "MOCK-11": ["attention", "complete", 2, 2],
+  "MOCK-11": ["attention", "complete", 3, 3],
   "MOCK-12": ["insufficient_data", "complete", 2, 1]
 };
 
@@ -584,33 +584,34 @@ test("Las alertas se ordenan por severidad y el motor admite antigüedades indep
   const result = analyzeScenario(scenario);
 
   assertResult(result, [
+  "critical",
+  "complete",
+  4,
+  3
+]);
+
+assert.deepEqual(
+  result.alerts.map(
+    (alert) => alert.severity
+  ),
+  [
     "critical",
-    "complete",
-    3,
-    3
-  ]);
+    "critical",
+    "warning",
+    "info"
+  ]
+);
 
-  assert.deepEqual(
-    result.alerts.map(
-      (alert) => alert.severity
-    ),
-    [
-      "critical",
-      "warning",
-      "info"
-    ]
-  );
-
-  assert.deepEqual(
-    result.recommendations.map(
-      (item) => item.priority
-    ),
-    [
-      "high",
-      "medium",
-      "low"
-    ]
-  );
+assert.deepEqual(
+  result.recommendations.map(
+    (item) => item.priority
+  ),
+  [
+    "high",
+    "high",
+    "medium"
+  ]
+);
 
   const reversed = [...result.alerts].reverse();
 
@@ -674,7 +675,12 @@ test("El motor rechaza parámetros inválidos y conserva los resultados acumulad
     { soilMaxAgeSeconds: -1 },
     { weatherMaxAgeSeconds: -1 },
     { soilMaxAgeSeconds: Infinity },
-    { weatherMaxAgeSeconds: 2.5 }
+    { weatherMaxAgeSeconds: 2.5 },
+    { maxStationTimeSkewSeconds: -1 },
+{ maxStationTimeSkewSeconds: 2.5 },
+{ maxStationTimeSkewSeconds: Infinity },
+{ maxStationTimeSkewSeconds: "300" },
+{ maxStationTimeSkewSeconds: null }
   ];
 
   for (const options of invalidOptions) {
@@ -706,8 +712,9 @@ test("El motor rechaza parámetros inválidos y conserva los resultados acumulad
   );
 
   assert.equal(assessments.length, 156);
-  assert.equal(alerts.length, 17);
-  assert.equal(recommendations.length, 14);
+assert.equal(alerts.length, 20);
+assert.equal(recommendations.length, 15);
+
 
   const severityCounts = {
     critical: 0,
@@ -728,15 +735,376 @@ test("El motor rechaza parámetros inválidos y conserva los resultados acumulad
   }
 
   assert.deepEqual(severityCounts, {
-    critical: 0,
-    warning: 14,
-    info: 3
+  critical: 0,
+  warning: 17,
+  info: 3
+});
+
+assert.deepEqual(categoryCounts, {
+  soil: 5,
+  weather: 4,
+  station: 9,
+  combined: 2
+});
+});
+
+// =============================================
+// INTEGRACIÓN DE AGR-019
+// =============================================
+
+// ENGINE-TEST-23
+test("MOCK-04 integra inferencias individuales y combinadas sin duplicar recomendaciones", () => {
+  const result = analyzeScenario(
+    getScenario("MOCK-04")
+  );
+
+  assertResult(result, [
+    "attention", "complete", 3, 2
+  ]);
+
+  assert.deepEqual(
+    result.alerts.map((alert) => alert.ruleId),
+    [
+      "RULE-COMBINED-001",
+      "RULE-SOIL-001",
+      "RULE-WEATHER-001"
+    ]
+  );
+
+  for (const recommendation of result.recommendations) {
+    assert.equal(recommendation.relatedAlertIds.length, 2);
+
+    assert.ok(
+      recommendation.relatedAlertIds.includes(
+        "RULE-COMBINED-001:soil-01:weather-01"
+      )
+    );
+  }
+});
+
+// ENGINE-TEST-24
+test("MOCK-05 eleva la prioridad de la recomendación de precipitación", () => {
+  const result = analyzeScenario(
+    getScenario("MOCK-05")
+  );
+
+  assertResult(result, [
+    "attention", "complete", 4, 3
+  ]);
+
+  const recommendation = result.recommendations.find(
+    (item) => item.id === "REC-WEATHER-005"
+  );
+
+  assert.ok(recommendation);
+  assert.equal(recommendation.priority, "medium");
+
+  assert.deepEqual(
+    recommendation.relatedAlertIds,
+    [
+      "RULE-COMBINED-002:soil-01:weather-01",
+      "RULE-WEATHER-006:weather-01"
+    ]
+  );
+});
+
+// ENGINE-TEST-25
+test("MOCK-11 respeta el límite de compatibilidad configurable", () => {
+  for (const [limit, expectedCombined] of [
+    [300, false],
+    [479, false],
+    [480, true],
+    [600, true]
+  ]) {
+    const result = analyzeScenario(
+      getScenario("MOCK-11"),
+      {
+        maxStationTimeSkewSeconds: limit
+      }
+    );
+
+    assertResult(result, [
+      "attention",
+      "complete",
+      3,
+      expectedCombined ? 2 : 3
+    ]);
+
+    assert.equal(
+      result.alerts.some(
+        (alert) =>
+          alert.ruleId === "RULE-COMBINED-001"
+      ),
+      expectedCombined
+    );
+
+    assert.equal(
+      result.alerts.some(
+        (alert) =>
+          alert.ruleId === "RULE-STATION-005"
+      ),
+      !expectedCombined
+    );
+
+    if (!expectedCombined) {
+      assert.ok(result.summary.includes("480 segundos"));
+      assert.ok(result.summary.includes(`${limit} segundos`));
+    }
+  }
+});
+
+// ENGINE-TEST-26
+test("La incompatibilidad espacial bloquea inferencias entre estaciones", () => {
+  const result = analyzeScenario(
+    getScenario("MOCK-04"),
+    {
+      plantConfig: {
+        ...getPlantConfig("mock"),
+
+        stationCompatibility: {
+          spatiallyCompatible: false
+        }
+      }
+    }
+  );
+
+  assertResult(result, [
+    "attention", "complete", 2, 2
+  ]);
+
+  assert.ok(
+    !result.alerts.some(
+      (alert) => alert.category === "combined"
+    )
+  );
+
+  assert.ok(
+    result.summary.includes(
+      "compatibilidad espacial no confirmada"
+    )
+  );
+});
+
+// ENGINE-TEST-27
+test("La inferencia nutricional funciona sin estación meteorológica", () => {
+  const scenario = getScenario();
+
+  scenario.soil.measurements.ph = 8.5;
+  scenario.soil.measurements.nitrogen = 20;
+
+  scenario.weather = null;
+
+  const result = analyzeScenario(scenario);
+
+  assertResult(result, [
+    "attention", "partial", 4, 3
+  ]);
+
+  assert.ok(
+    result.alerts.some(
+      (alert) =>
+        alert.id === "RULE-COMBINED-005:soil-01"
+    )
+  );
+});
+
+// ENGINE-TEST-28
+test("La inferencia de salinidad funciona sin estación meteorológica", () => {
+  const scenario = getScenario();
+
+  scenario.soil.measurements.soilMoisture = 24;
+
+  scenario.soil.measurements.electricalConductivity = 3;
+
+  scenario.weather = null;
+
+  const result = analyzeScenario(scenario);
+
+  assertResult(result, [
+    "attention", "partial", 4, 3
+  ]);
+
+  assert.ok(
+    result.alerts.some(
+      (alert) =>
+        alert.id === "RULE-COMBINED-006:soil-01"
+    )
+  );
+});
+
+// ENGINE-TEST-29
+test("Las reglas combinadas propagan condiciones críticas sin perder alertas individuales", () => {
+  const scenario = getScenario("MOCK-04");
+
+  scenario.soil.measurements.soilMoisture = 10;
+
+  const result = analyzeScenario(scenario);
+
+  assertResult(result, [
+    "critical", "complete", 3, 2
+  ]);
+
+  assert.equal(
+    result.alerts.filter(
+      (alert) => alert.severity === "critical"
+    ).length,
+    2
+  );
+
+  assert.ok(
+    result.recommendations.every(
+      (item) => item.priority === "high"
+    )
+  );
+});
+
+// ENGINE-TEST-30
+test("Las alertas temporales no representan por sí solas condiciones agronómicas anormales", () => {
+  const scenario = getScenario();
+
+  scenario.weather.measuredAt = new Date(
+    Date.parse(scenario.evaluatedAt) - 540000
+  ).toISOString();
+
+  scenario.weather.receivedAt = new Date(
+    Date.parse(scenario.weather.measuredAt) + 3000
+  ).toISOString();
+
+  const result = analyzeScenario(scenario);
+
+  assertResult(result, [
+    "normal", "complete", 1, 1
+  ]);
+
+  assert.equal(
+    result.alerts[0].ruleId,
+    "RULE-STATION-005"
+  );
+
+  assert.equal(
+    result.alerts[0].category,
+    "station"
+  );
+
+  assert.ok(
+    result.summary.includes("desfase temporal")
+  );
+});
+
+// ENGINE-TEST-31
+test("El escenario complejo genera doce alertas y siete recomendaciones contextualizadas", () => {
+  const scenario = getScenario();
+
+  Object.assign(scenario.soil.measurements, {
+    soilMoisture: 10,
+    ph: 8.5,
+    electricalConductivity: 3,
+    nitrogen: 20
   });
 
-  assert.deepEqual(categoryCounts, {
-    soil: 5,
-    weather: 4,
-    station: 8,
-    combined: 0
+  Object.assign(scenario.weather.measurements, {
+    airTemperature: 32,
+    windSpeed: 35,
+    airHumidity: 25
   });
+
+  const input = createInput(scenario);
+
+  const snapshot = structuredClone(input);
+
+  const result = analyzeMeasurements(input);
+
+  assertResult(result, [
+    "critical", "complete", 12, 7
+  ]);
+
+  assert.equal(
+    result.alerts.filter(
+      (alert) => alert.category === "combined"
+    ).length,
+    5
+  );
+
+  assert.equal(
+    result.alerts.filter(
+      (alert) => alert.severity === "critical"
+    ).length,
+    5
+  );
+
+  const watering = result.recommendations.find(
+    (item) => item.id === "REC-WATERING-001"
+  );
+
+  assert.ok(watering);
+  assert.equal(watering.priority, "high");
+  assert.equal(watering.relatedAlertIds.length, 5);
+
+  const nitrogen = result.recommendations.find(
+    (item) => item.id === "REC-NUTRIENTS-001"
+  );
+
+  assert.ok(nitrogen);
+  assert.equal(nitrogen.priority, "medium");
+  assert.equal(nitrogen.relatedAlertIds.length, 2);
+
+  assert.ok(
+    nitrogen.description.includes("Precaución:")
+  );
+
+  assert.ok(
+    nitrogen.description.includes(
+      "conductividad eléctrica elevada"
+    )
+  );
+
+  assert.deepEqual(
+    result.recommendations.map(
+      (item) => item.priority
+    ),
+    [
+      "high",
+      "high",
+      "high",
+      "high",
+      "high",
+      "medium",
+      "medium"
+    ]
+  );
+
+  assert.deepEqual(input, snapshot);
+
+  assert.deepEqual(
+    result,
+    analyzeMeasurements(input)
+  );
+});
+
+// ENGINE-TEST-32
+test("La compatibilidad no permite utilizar referencias sintéticas en datos reales", () => {
+  const scenario = getScenario("MOCK-04");
+
+  scenario.soil.source = "supabase";
+  scenario.weather.source = "supabase";
+
+  const result = analyzeScenario(scenario);
+
+  assertResult(result, [
+    "insufficient_data", "complete", 2, 1
+  ]);
+
+  assert.equal(result.referenceMode, "unavailable");
+
+  assert.ok(
+    result.assessments.every(
+      (item) => item.reference === null
+    )
+  );
+
+  assert.ok(
+    !result.alerts.some(
+      (alert) => alert.category === "combined"
+    )
+  );
 });
