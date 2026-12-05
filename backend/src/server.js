@@ -1,24 +1,87 @@
 import { env } from "./config/env.js";
-import { app } from "./app.js";
 
-const server = app.listen(env.port, () => {
-  console.log("========================================");
-  console.log("AgroSmart - Servidor iniciado");
-  console.log("========================================");
-  console.log(`URL: http://localhost:${env.port}`);
-  console.log(`Entorno: ${env.nodeEnv}`);
-  console.log(`Fuente de datos: ${env.dataSource}`);
-  console.log(`Gemini: ${env.ai.enabled ? "Habilitado" : "Deshabilitado"}`);
-  console.log(`Correo: ${env.email.enabled ? "Habilitado" : "Deshabilitado"}`);
-  console.log("========================================");
-});
+import { createApp } from "./app.js";
 
-server.on("error", (error) => {
-  if (error.code === "EADDRINUSE") {
-    console.error(`El puerto ${env.port} se encuentra ocupado.`);
-  } else {
-    console.error("No fue posible iniciar el servidor.");
-  }
+import {
+  createDependencies
+} from "./config/dependencies.js";
+
+// ========================================
+// INICIALIZACIÓN DEL SERVIDOR
+// ========================================
+
+async function startServer() {
+  // Inicializar las dependencias una sola vez.
+  const dependencies = await createDependencies({
+    config: env
+  });
+
+  // Crear la aplicación con sus rutas.
+  const app = createApp({
+    soilRoutes: dependencies.soilRoutes
+  });
+
+  // Iniciar el servidor HTTP.
+  const server = app.listen(env.port, () => {
+    console.log("========================================");
+    console.log("AgroSmart - Servidor iniciado");
+    console.log("========================================");
+
+    console.log(
+      `URL: http://localhost:${env.port}`
+    );
+
+    console.log(`Entorno: ${env.nodeEnv}`);
+
+    console.log(
+      `Fuente de datos: ${dependencies.provider.source}`
+    );
+
+    console.log(
+      `Gemini: ${env.ai.enabled ? "Habilitado" : "Deshabilitado"}`
+    );
+
+    console.log(
+      `Correo: ${env.email.enabled ? "Habilitado" : "Deshabilitado"}`
+    );
+
+    console.log(
+      "Endpoint de salud: /api/v1/health"
+    );
+
+    console.log(
+      "Endpoint de suelo: /api/v1/soil/latest"
+    );
+
+    console.log("========================================");
+  });
+
+  // Manejo de errores del servidor HTTP.
+  server.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+      console.error(
+        `El puerto ${env.port} se encuentra ocupado.`
+      );
+    } else {
+      console.error(
+        "No fue posible iniciar el servidor."
+      );
+    }
+
+    process.exitCode = 1;
+  });
+
+  return server;
+}
+
+// ========================================
+// ARRANQUE DE LA APLICACIÓN
+// ========================================
+
+startServer().catch(() => {
+  console.error(
+    "No fue posible inicializar las dependencias de AgroSmart."
+  );
 
   process.exitCode = 1;
 });
