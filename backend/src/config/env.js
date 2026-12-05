@@ -1,5 +1,9 @@
 import dotenv from "dotenv";
 
+import {
+  validateSupabaseConfig
+} from "./supabase.config.js";
+
 dotenv.config({ quiet: true });
 
 function readString(name, defaultValue = "") {
@@ -94,3 +98,12 @@ export const env = {
     cron: readString("DAILY_REPORT_CRON", "0 8 * * *")
   }
 };
+
+// Validar las conexiones únicamente cuando se utiliza
+// la fuente de datos real.
+if (env.dataSource === "supabase") {
+  env.supabase = validateSupabaseConfig({
+    dataSource: env.dataSource,
+    supabase: env.supabase
+  });
+}
