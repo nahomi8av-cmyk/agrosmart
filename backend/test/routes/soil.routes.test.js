@@ -19,18 +19,31 @@ function createTestController() {
   const calls = [];
 
   const soilController = {
-    getLatest(req, res) {
-      calls.push({
-        method: req.method,
-        path: req.path
-      });
+  getLatest(req, res) {
+    calls.push({
+      method: req.method,
+      path: req.path
+    });
 
-      return res.status(200).json({
-        success: true,
-        handler: "getLatest"
-      });
-    }
-  };
+    return res.status(200).json({
+      success: true,
+      handler: "getLatest"
+    });
+  },
+
+  getHistory(req, res) {
+    calls.push({
+      method: req.method,
+      path: req.path,
+      query: { ...req.query }
+    });
+
+    return res.status(200).json({
+      success: true,
+      handler: "getHistory"
+    });
+  }
+};
 
   return {
     soilController,
@@ -157,7 +170,6 @@ test("Registra GET /api/v1/soil/latest", async (t) => {
 
 for (const path of [
   "/soil/latest",
-  "/api/v1/soil/history",
   "/api/v1/weather/latest",
   "/api/v1/soil",
   "/api/v1/soil/unknown",
@@ -221,3 +233,61 @@ for (const method of [
     assert.equal(calls.length, 0);
   });
 }
+
+// ========================================
+// ENDPOINT HISTÓRICO - AGR-007
+// ========================================
+
+test("Registra GET /api/v1/soil/history", async (t) => {
+  const {
+    soilController,
+    calls
+  } = createTestController();
+
+  const app = createTestApp(
+    soilController
+  );
+
+  const baseUrl = await withServer(
+    t,
+    app
+  );
+
+  const response = await fetch(
+    `${baseUrl}/api/v1/soil/history?period=7d&limit=100`
+  );
+
+  assert.equal(response.status, 200);
+
+  assert.deepEqual(
+    await response.json(),
+    {
+      success: true,
+      handler: "getHistory"
+    }
+  );
+
+  assert.deepEqual(calls, [
+    {
+      method: "GET",
+      path: "/soil/history",
+
+      query: {
+        period: "7d",
+        limit: "100"
+      }
+    }
+  ]);
+});
+
+test("Rechaza controlador de suelo sin getHistory", () => {
+  assert.throws(
+    () => createSoilRoutes({
+      soilController: {
+        getLatest() {}
+      }
+    }),
+
+    TypeError
+  );
+});

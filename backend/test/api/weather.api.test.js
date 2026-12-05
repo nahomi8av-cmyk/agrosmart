@@ -1493,8 +1493,6 @@ test("La política de ceros ambiguos meteorológicos no modifica la política de
 // ========================================
 
 for (const path of [
-  "/api/v1/weather/history",
-  "/api/v1/soil/history",
   "/api/v1/dashboard"
 ]) {
   test(`Mantiene HTTP 404 para ${path}`, async (t) => {

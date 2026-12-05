@@ -808,3 +808,495 @@ test("Conserva la precipitación válida igual a cero de mock", async () => {
     "interval"
   );
 });
+
+// ========================================
+// DEPENDENCIAS HISTÓRICAS - AGR-007
+// ========================================
+
+const historyStations = [
+  {
+    stationType: "soil",
+    repositoryKey: "soilRepository",
+    serviceKey: "soilService",
+    controllerKey: "soilController",
+    variables: 7
+  },
+
+  {
+    stationType: "weather",
+    repositoryKey: "weatherRepository",
+    serviceKey: "weatherService",
+    controllerKey: "weatherController",
+    variables: 6
+  }
+];
+
+// ========================================
+// INTERFACES HISTÓRICAS
+// ========================================
+
+for (const station of historyStations) {
+  test(`Expone las operaciones históricas de ${station.stationType}`, async () => {
+    const { provider } = createTestProvider();
+
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: "supabase"
+        }),
+
+        providerFactory: async () => provider
+      });
+
+    assert.equal(
+      typeof dependencies[
+        station.repositoryKey
+      ].getHistoryPage,
+
+      "function"
+    );
+
+    assert.equal(
+      typeof dependencies[
+        station.serviceKey
+      ].getHistory,
+
+      "function"
+    );
+
+    assert.equal(
+      typeof dependencies[
+        station.controllerKey
+      ].getHistory,
+
+      "function"
+    );
+  });
+}
+
+// ========================================
+// PROVEEDOR COMPARTIDO
+// ========================================
+
+function createHistoryTestProvider() {
+  const calls = [];
+
+  const provider = {
+    source: "supabase",
+
+    async getLatest(stationType) {
+      calls.push({
+        method: "getLatest",
+        stationType
+      });
+
+      return null;
+    },
+
+    async getHistory(stationType, query) {
+      calls.push({
+        method: "getHistory",
+        stationType,
+        query
+      });
+
+      return [];
+    },
+
+    async getHistoryPage(stationType, query) {
+      calls.push({
+        method: "getHistoryPage",
+        stationType,
+        query
+      });
+
+      return {
+        records: [],
+        truncated: false
+      };
+    }
+  };
+
+  return {
+    provider,
+    calls
+  };
+}
+
+test("Las dependencias históricas reutilizan una sola instancia del proveedor", async () => {
+  let factoryCalls = 0;
+
+  const {
+    provider,
+    calls
+  } = createHistoryTestProvider();
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory: async () => {
+        factoryCalls++;
+
+        return provider;
+      }
+    });
+
+  await dependencies.soilService.getHistory({
+    period: "7d",
+    limit: 100
+  });
+
+  await dependencies.weatherService.getHistory({
+    period: "30d",
+    limit: 500
+  });
+
+  assert.equal(factoryCalls, 1);
+
+  assert.equal(
+    dependencies.provider,
+    provider
+  );
+
+  assert.deepEqual(
+    calls.map((call) => ({
+      method: call.method,
+      stationType: call.stationType,
+      limit: call.query.limit
+    })),
+
+    [
+      {
+        method: "getHistoryPage",
+        stationType: "soil",
+        limit: 100
+      },
+
+      {
+        method: "getHistoryPage",
+        stationType: "weather",
+        limit: 500
+      }
+    ]
+  );
+});
+
+test("La inicialización no realiza consultas históricas", async () => {
+  const {
+    provider,
+    calls
+  } = createHistoryTestProvider();
+
+  await createDependencies({
+    config: createConfig({
+      dataSource: "supabase"
+    }),
+
+    providerFactory: async () => provider
+  });
+
+  assert.equal(calls.length, 0);
+});
+
+// ========================================
+// VALIDACIONES SIN CONSULTAS
+// ========================================
+
+for (const station of historyStations) {
+  test(`Una consulta inválida de ${station.stationType} no accede al proveedor`, async () => {
+    const {
+      provider,
+      calls
+    } = createHistoryTestProvider();
+
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: "supabase"
+        }),
+
+        providerFactory: async () => provider
+      });
+
+    await assert.rejects(
+      () => dependencies[
+        station.serviceKey
+      ].getHistory({
+        limit: 1001
+      }),
+
+      (error) =>
+        error.name === "ValidationError" &&
+        error.code === "INVALID_PARAMETER"
+    );
+
+    assert.equal(calls.length, 0);
+  });
+}
+
+// ========================================
+// INTEGRACIÓN CON MOCK REAL
+// ========================================
+
+for (const station of historyStations) {
+  test(`Integra el historial mock de ${station.stationType}`, async () => {
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: "mock"
+        })
+      });
+
+    const result =
+      await dependencies[
+        station.serviceKey
+      ].getHistory({
+        period: "7d",
+        limit: 100
+      });
+
+    assert.equal(
+      result.data.stationType,
+      station.stationType
+    );
+
+    assert.equal(
+      result.meta.source,
+      "mock"
+    );
+
+    assert.equal(
+      result.data.records.length,
+      100
+    );
+
+    assert.equal(
+      result.meta.returnedCount,
+      100
+    );
+
+    assert.equal(
+      result.meta.truncated,
+      true
+    );
+
+    assert.equal(
+      result.meta.statisticsScope,
+      "returned_records"
+    );
+
+    assert.equal(
+      result.data.statistics.length,
+      station.variables
+    );
+
+    for (const statistic of result.data.statistics) {
+      assert.equal(
+        statistic.validCount +
+        statistic.discardedCount,
+
+        100
+      );
+    }
+  });
+}
+
+// ========================================
+// INDEPENDENCIA ENTRE ESTACIONES
+// ========================================
+
+test("Un error histórico de suelo no afecta el historial meteorológico", async () => {
+  const {
+    provider
+  } = createHistoryTestProvider();
+
+  const expectedError = new ProviderError(
+    "CONNECTION_ERROR",
+    "Error de suelo simulado."
+  );
+
+  provider.getHistoryPage = async (
+    stationType
+  ) => {
+    if (stationType === "soil") {
+      throw expectedError;
+    }
+
+    return {
+      records: [],
+      truncated: false
+    };
+  };
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory: async () => provider
+    });
+
+  const [soil, weather] =
+    await Promise.allSettled([
+      dependencies.soilService.getHistory(),
+
+      dependencies.weatherService.getHistory()
+    ]);
+
+  assert.equal(
+    soil.status,
+    "rejected"
+  );
+
+  assert.equal(
+    soil.reason,
+    expectedError
+  );
+
+  assert.equal(
+    weather.status,
+    "fulfilled"
+  );
+
+  assert.equal(
+    weather.value.meta.returnedCount,
+    0
+  );
+
+  assert.equal(
+    weather.value.meta.truncated,
+    false
+  );
+});
+
+test("Un error histórico meteorológico no afecta el historial de suelo", async () => {
+  const {
+    provider
+  } = createHistoryTestProvider();
+
+  const expectedError = new ProviderError(
+    "CONNECTION_ERROR",
+    "Error meteorológico simulado."
+  );
+
+  provider.getHistoryPage = async (
+    stationType
+  ) => {
+    if (stationType === "weather") {
+      throw expectedError;
+    }
+
+    return {
+      records: [],
+      truncated: false
+    };
+  };
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory: async () => provider
+    });
+
+  const [soil, weather] =
+    await Promise.allSettled([
+      dependencies.soilService.getHistory(),
+
+      dependencies.weatherService.getHistory()
+    ]);
+
+  assert.equal(
+    soil.status,
+    "fulfilled"
+  );
+
+  assert.equal(
+    soil.value.meta.returnedCount,
+    0
+  );
+
+  assert.equal(
+    weather.status,
+    "rejected"
+  );
+
+  assert.equal(
+    weather.reason,
+    expectedError
+  );
+});
+
+// ========================================
+// INDEPENDENCIA ENTRE ÚLTIMA MEDICIÓN
+// E HISTORIAL
+// ========================================
+
+test("Consultar la última medición no recupera el historial", async () => {
+  const {
+    provider,
+    calls
+  } = createHistoryTestProvider();
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory: async () => provider
+    });
+
+  await dependencies.soilService
+    .getLatestSnapshot();
+
+  await dependencies.weatherService
+    .getLatestSnapshot();
+
+  assert.deepEqual(calls, [
+    {
+      method: "getLatest",
+      stationType: "soil"
+    },
+
+    {
+      method: "getLatest",
+      stationType: "weather"
+    }
+  ]);
+});
+
+test("Consultar el historial no recupera la última medición", async () => {
+  const {
+    provider,
+    calls
+  } = createHistoryTestProvider();
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory: async () => provider
+    });
+
+  await dependencies.soilService.getHistory();
+
+  await dependencies.weatherService.getHistory();
+
+  assert.equal(calls.length, 2);
+
+  assert.ok(
+    calls.every(
+      (call) =>
+        call.method === "getHistoryPage"
+    )
+  );
+});

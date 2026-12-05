@@ -11,6 +11,10 @@ import {
   PROVIDER_ERROR_CODES
 } from "../repositories/providers/provider.error.js";
 
+import {
+  createHistoryService
+} from "./history.service.js";
+
 const STATION = STATIONS_CONFIG.soil;
 
 // ========================================
@@ -166,11 +170,29 @@ export function createSoilService({
   }
 
   // ========================================
+// CONSULTAS HISTÓRICAS
+// ========================================
+
+let historyService = null;
+
+async function getHistory(query = {}) {
+  if (historyService === null) {
+    historyService = createHistoryService({
+      stationType: STATION.stationType,
+      repository,
+      nowFn
+    });
+  }
+
+  return historyService.getHistory(query);
+}
+  // ========================================
   // INTERFAZ PÚBLICA
   // ========================================
 
   return Object.freeze({
-    source,
-    getLatestSnapshot
-  });
+  source,
+  getLatestSnapshot,
+  getHistory
+});
 }

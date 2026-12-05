@@ -1034,7 +1034,6 @@ test("Una nueva petición realiza una nueva consulta", async (t) => {
 // ========================================
 
 for (const path of [
-  "/api/v1/soil/history",
   "/api/v1/weather/latest",
   "/api/v1/dashboard"
 ]) {

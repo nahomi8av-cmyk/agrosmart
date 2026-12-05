@@ -7,6 +7,10 @@ import {
   STATION_AVAILABILITY
 } from "../utils/station-availability.js";
 
+import {
+  createHistoryHandler
+} from "./history.controller.helpers.js";
+
 // ========================================
 // CREACIÓN DEL CONTROLADOR
 // ========================================
@@ -63,10 +67,22 @@ export function createSoilController({
   }
 
   // ========================================
+// GET /api/v1/soil/history
+// ========================================
+
+const getHistory = createHistoryHandler({
+  service: soilService,
+
+  errorMessage:
+    "No fue posible obtener el historial de la estación de suelo."
+});
+
+  // ========================================
   // INTERFAZ PÚBLICA
   // ========================================
 
   return Object.freeze({
-    getLatest
-  });
+  getLatest,
+  getHistory
+});
 }

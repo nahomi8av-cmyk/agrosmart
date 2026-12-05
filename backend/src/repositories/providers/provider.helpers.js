@@ -2,13 +2,17 @@ import {
   ProviderError,
   PROVIDER_ERROR_CODES
 } from "./provider.error.js";
+import {
+  HISTORY_CONFIG
+} from "../../config/history.config.js";
 
 export const STATION_TYPES = Object.freeze([
   "soil",
   "weather"
 ]);
 
-export const MAX_HISTORY_LIMIT = 1000;
+export const MAX_HISTORY_LIMIT =
+  HISTORY_CONFIG.maxLimit;
 
 export function validateStationType(
   stationType,
@@ -73,10 +77,10 @@ export function validateHistoryQuery(
   }
 
   if (
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    limit > MAX_HISTORY_LIMIT
-  ) {
+  !Number.isSafeInteger(limit) ||
+  limit < HISTORY_CONFIG.minLimit ||
+  limit > MAX_HISTORY_LIMIT
+) {
     throw new ProviderError(
       PROVIDER_ERROR_CODES.INVALID_QUERY,
       `El límite debe ser un entero entre 1 y ${MAX_HISTORY_LIMIT}.`,

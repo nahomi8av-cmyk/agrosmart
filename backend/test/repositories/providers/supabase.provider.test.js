@@ -77,7 +77,8 @@ function createFakeClient(response) {
   "gte",
   "lt",
   "order",
-  "limit"
+  "limit",
+  "range"
 ]) {
   query[method] = (...args) => {
     calls.push({ method, args });
@@ -896,7 +897,8 @@ test("El proveedor no realiza operaciones de escritura", async () => {
   "lt",
   "order",
   "limit",
-  "abortSignal"
+  "abortSignal",
+  "range"
 ]);
 
   for (const call of [
@@ -1115,4 +1117,538 @@ test("Devuelve el historial meteorológico en orden ascendente", async () => {
     records.map((record) => record.id),
     [668, 669, 670]
   );
+});
+
+// ========================================
+// PAGINACIÓN HISTÓRICA - AGR-007
+// ========================================
+
+function createPaginatedRows(count) {
+  return Array.from(
+    { length: count },
+
+    (_, index) => createWeatherRow({
+      id: count - index,
+
+      created_at: new Date(
+        Date.parse("2026-12-04T23:00:00Z") -
+        index * 60000
+      ).toISOString()
+    })
+  );
+}
+
+function createPaginatedProvider(
+  totalRecords,
+  responseLimit = 1000
+) {
+  const rows = createPaginatedRows(
+    totalRecords
+  );
+
+  let offset = 0;
+
+  // El cliente simulado registra range().
+  // Las respuestas reproducen el límite
+  // efectivo de la fuente de datos.
+  const fixture = createTestProvider({
+    weatherResponse: () => {
+      const ranges = getCalls(
+        fixture.weather,
+        "range"
+      );
+
+      const [start, end] =
+        ranges.at(-1).args;
+
+      assert.equal(start, offset);
+
+      const pageSize = Math.min(
+        end - start + 1,
+        responseLimit
+      );
+
+      const page = rows.slice(
+        start,
+        start + pageSize
+      );
+
+      offset += page.length;
+
+      return successResponse(page);
+    }
+  });
+
+  return fixture;
+}
+
+test("Expone getHistoryPage", () => {
+  const { provider } = createTestProvider();
+
+  assert.equal(
+    typeof provider.getHistoryPage,
+    "function"
+  );
+});
+
+const paginationCases = [
+  // Total, límite solicitado,
+  // límite de respuesta, devueltos,
+  // truncamiento y número de consultas.
+
+  [0, 500, 1000, 0, false, 1],
+  [288, 500, 1000, 288, false, 2],
+  [500, 500, 1000, 500, false, 2],
+  [501, 500, 1000, 500, true, 1],
+  [2016, 500, 1000, 500, true, 1],
+  [1000, 1000, 1000, 1000, false, 2],
+  [1001, 1000, 1000, 1000, true, 2],
+  [2016, 1000, 200, 1000, true, 6],
+  [500, 500, 200, 500, false, 4],
+  [1, 1, 1000, 1, false, 2],
+  [2, 1, 1000, 1, true, 1]
+];
+
+for (const [
+  total,
+  limit,
+  responseLimit,
+  expectedCount,
+  expectedTruncated,
+  expectedQueries
+] of paginationCases) {
+  test(`Detecta truncamiento: total=${total}, límite=${limit}, respuesta=${responseLimit}`, async () => {
+    const {
+      provider,
+      weather,
+      soil
+    } = createPaginatedProvider(
+      total,
+      responseLimit
+    );
+
+    const result =
+      await provider.getHistoryPage(
+        "weather",
+
+        createHistoryQuery({
+          limit
+        })
+      );
+
+    assert.equal(
+      result.records.length,
+      expectedCount
+    );
+
+    assert.equal(
+      result.truncated,
+      expectedTruncated
+    );
+
+    assert.equal(
+      getCalls(weather, "range").length,
+      expectedQueries
+    );
+
+    assert.equal(
+      soil.calls.length,
+      0
+    );
+
+    // Verificar orden cronológico.
+    for (
+      let index = 1;
+      index < result.records.length;
+      index++
+    ) {
+      assert.ok(
+        Date.parse(
+          result.records[index].created_at
+        ) >=
+        Date.parse(
+          result.records[index - 1].created_at
+        )
+      );
+    }
+
+    // La lectura más reciente se conserva.
+    if (expectedCount > 0) {
+      assert.equal(
+        result.records.at(-1).id,
+        total
+      );
+
+      assert.equal(
+        result.records[0].id,
+        total - expectedCount + 1
+      );
+    }
+  });
+}
+
+test("Solicita únicamente un registro adicional con límite 500", async () => {
+  const {
+    provider,
+    weather
+  } = createPaginatedProvider(2016);
+
+  await provider.getHistoryPage(
+    "weather",
+
+    createHistoryQuery({
+      limit: 500
+    })
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "range")
+      .map((call) => call.args),
+
+    [[0, 500]]
+  );
+});
+
+test("Divide la recuperación de 1001 registros en dos consultas", async () => {
+  const {
+    provider,
+    weather
+  } = createPaginatedProvider(2016);
+
+  await provider.getHistoryPage(
+    "weather",
+
+    createHistoryQuery({
+      limit: 1000
+    })
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "range")
+      .map((call) => call.args),
+
+    [
+      [0, 999],
+      [1000, 1000]
+    ]
+  );
+});
+
+test("Conserva los filtros temporales en todas las páginas", async () => {
+  const {
+    provider,
+    weather
+  } = createPaginatedProvider(
+    2016,
+    200
+  );
+
+  const query = createHistoryQuery({
+    limit: 500
+  });
+
+  await provider.getHistoryPage(
+    "weather",
+    query
+  );
+
+  for (const call of getCalls(
+    weather,
+    "gte"
+  )) {
+    assert.deepEqual(
+      call.args,
+      ["created_at", query.from]
+    );
+  }
+
+  for (const call of getCalls(
+    weather,
+    "lt"
+  )) {
+    assert.deepEqual(
+      call.args,
+      ["created_at", query.to]
+    );
+  }
+
+  assert.equal(
+    getCalls(weather, "gte").length,
+    3
+  );
+
+  assert.equal(
+    getCalls(weather, "lt").length,
+    3
+  );
+});
+
+test("Conserva el filtro de fechas nulas de clima", async () => {
+  const {
+    provider,
+    weather
+  } = createPaginatedProvider(2016);
+
+  await provider.getHistoryPage(
+    "weather",
+    createHistoryQuery()
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "not")[0].args,
+
+    ["created_at", "is", null]
+  );
+});
+
+test("Conserva el filtro del dispositivo de suelo", async () => {
+  let calls = 0;
+
+  const {
+    provider,
+    soil,
+    weather
+  } = createTestProvider({
+    soilResponse: () => {
+      calls++;
+
+      return successResponse(
+        calls === 1
+          ? [createSoilRow()]
+          : []
+      );
+    }
+  });
+
+  const result =
+    await provider.getHistoryPage(
+      "soil",
+      createHistoryQuery()
+    );
+
+  assert.equal(
+    result.records.length,
+    1
+  );
+
+  assert.equal(
+    result.truncated,
+    false
+  );
+
+  assert.deepEqual(
+    getCalls(soil, "eq")
+      .map((call) => call.args),
+
+    [
+      ["device_id", "SENSOR_02"],
+      ["device_id", "SENSOR_02"]
+    ]
+  );
+
+  assert.equal(
+    weather.calls.length,
+    0
+  );
+});
+
+test("Rechaza registros duplicados dentro de una página", async () => {
+  const row = createWeatherRow();
+
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([
+      row,
+      { ...row }
+    ])
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+      createHistoryQuery()
+    ),
+
+    assertProviderError(
+      "INVALID_DATA",
+      "weather"
+    )
+  );
+});
+
+test("Rechaza duplicados entre páginas", async () => {
+  const row = createWeatherRow();
+
+  const { provider } = createTestProvider({
+    weatherResponse: () =>
+      successResponse([row])
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+      createHistoryQuery()
+    ),
+
+    assertProviderError(
+      "INVALID_DATA",
+      "weather"
+    )
+  );
+});
+
+test("Identifica como duplicados identificadores numéricos y string equivalentes", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([
+      createWeatherRow({ id: 670 }),
+      createWeatherRow({ id: "670" })
+    ])
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+      createHistoryQuery()
+    ),
+
+    assertProviderError(
+      "INVALID_DATA",
+      "weather"
+    )
+  );
+});
+
+test("Rechaza registros históricos sin fecha", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([
+      createWeatherRow({
+        created_at: null
+      })
+    ])
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+      createHistoryQuery()
+    ),
+
+    assertProviderError(
+      "INVALID_DATA",
+      "weather"
+    )
+  );
+});
+
+test("Rechaza registros fuera del periodo solicitado", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([
+      createWeatherRow({
+        created_at: "2020-01-01T00:00:00Z"
+      })
+    ])
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+      createHistoryQuery()
+    ),
+
+    assertProviderError(
+      "INVALID_DATA",
+      "weather"
+    )
+  );
+});
+
+test("Rechaza respuestas superiores al tamaño solicitado", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse(
+      createPaginatedRows(3)
+    )
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+
+      createHistoryQuery({
+        limit: 1
+      })
+    ),
+
+    assertProviderError(
+      "INVALID_DATA",
+      "weather"
+    )
+  );
+});
+
+test("Mantiene el máximo público de 1000 registros", async () => {
+  const {
+    provider,
+    weather
+  } = createTestProvider();
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+
+      createHistoryQuery({
+        limit: 1001
+      })
+    ),
+
+    assertProviderError(
+      "INVALID_QUERY",
+      "weather"
+    )
+  );
+
+  assert.equal(
+    weather.calls.length,
+    0
+  );
+});
+
+test("Propaga errores ocurridos durante la segunda página", async () => {
+  let calls = 0;
+
+  const { provider } = createTestProvider({
+    weatherResponse: () => {
+      calls++;
+
+      if (calls === 1) {
+        return successResponse([
+          createWeatherRow({
+            created_at: "2026-12-04T23:00:00.000Z"
+          })
+        ]);
+      }
+
+      return {
+        data: null,
+
+        error: {
+          message: "Connection error"
+        },
+
+        status: 503
+      };
+    }
+  });
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+      createHistoryQuery()
+    ),
+
+    assertProviderError(
+      "CONNECTION_ERROR",
+      "weather"
+    )
+  );
+
+  assert.equal(calls, 2);
 });
