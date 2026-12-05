@@ -10,7 +10,12 @@
     "dev": "node --watch backend/src/server.js",
     "test": "node --test",
     "check:supabase": "node backend/scripts/check-supabase.js",
-    "check:provider": "node backend/scripts/check-data-provider.js"
+    "check:provider": "node backend/scripts/check-data-provider.js",
+    "preview:soil-normalizer": "node backend/scripts/preview-soil-normalizer.js",
+    "preview:soil-repository": "node backend/scripts/preview-soil-repository.js",
+    "preview:availability": "node backend/scripts/preview-station-availability.js",
+    "preview:soil-service": "node backend/scripts/preview-soil-service.js",
+    "preview:soil-api": "node backend/scripts/preview-soil-api.js"
   },
   "engines": {
     "node": "24.x"
