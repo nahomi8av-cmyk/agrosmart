@@ -18,7 +18,8 @@ async function startServer() {
 
   // Crear la aplicación con sus rutas.
   const app = createApp({
-    soilRoutes: dependencies.soilRoutes
+    soilRoutes: dependencies.soilRoutes,
+    weatherRoutes: dependencies.weatherRoutes
   });
 
   // Iniciar el servidor HTTP.
@@ -51,6 +52,9 @@ async function startServer() {
 
     console.log(
       "Endpoint de suelo: /api/v1/soil/latest"
+    );
+    console.log(
+      `Clima: http://localhost:${env.port}/api/v1/weather/latest`
     );
 
     console.log("========================================");

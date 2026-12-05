@@ -116,7 +116,8 @@ async function startTestServer(
   const options = {
     config: {
       dataSource: source,
-      soilMaxAgeSeconds: maxAgeSeconds
+      soilMaxAgeSeconds: maxAgeSeconds,
+      weatherMaxAgeSeconds: 600
     }
   };
 

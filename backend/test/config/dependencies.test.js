@@ -17,6 +17,7 @@ function createConfig(overrides = {}) {
   return {
     dataSource: "mock",
     soilMaxAgeSeconds: 600,
+    weatherMaxAgeSeconds: 600,
     ...overrides
   };
 }
@@ -91,15 +92,21 @@ test("Construye todos los componentes de suelo", async () => {
   });
 
   assert.deepEqual(
-    Object.keys(dependencies).sort(),
-    [
-      "provider",
-      "soilRepository",
-      "soilService",
-      "soilController",
-      "soilRoutes"
-    ].sort()
-  );
+  Object.keys(dependencies).sort(),
+  [
+    "provider",
+
+    "soilRepository",
+    "soilService",
+    "soilController",
+    "soilRoutes",
+
+    "weatherRepository",
+    "weatherService",
+    "weatherController",
+    "weatherRoutes"
+  ].sort()
+);
 
   assert.equal(
     typeof dependencies.soilRepository.getLatest,
@@ -478,5 +485,326 @@ test("Integra un registro Supabase sin conexión externa", async () => {
   assert.equal(
     snapshot.availability.status,
     "available"
+  );
+});
+
+// ========================================
+// DEPENDENCIAS METEOROLÓGICAS - AGR-006
+// ========================================
+
+test("Construye todos los componentes meteorológicos", async () => {
+  const { provider } = createTestProvider();
+
+  const dependencies = await createDependencies({
+    config: createConfig({
+      dataSource: "supabase"
+    }),
+
+    providerFactory: async () => provider
+  });
+
+  assert.equal(
+    typeof dependencies.weatherRepository.getLatest,
+    "function"
+  );
+
+  assert.equal(
+    typeof dependencies.weatherRepository.getHistory,
+    "function"
+  );
+
+  assert.equal(
+    typeof dependencies.weatherService.getLatestSnapshot,
+    "function"
+  );
+
+  assert.equal(
+    typeof dependencies.weatherController.getLatest,
+    "function"
+  );
+
+  assert.equal(
+    typeof dependencies.weatherRoutes,
+    "function"
+  );
+});
+
+for (const source of ["mock", "supabase"]) {
+  test(`Conserva la fuente ${source} en las dependencias meteorológicas`, async () => {
+    const { provider } = createTestProvider({
+      source
+    });
+
+    const dependencies = await createDependencies({
+      config: createConfig({
+        dataSource: source
+      }),
+
+      providerFactory: async () => provider
+    });
+
+    assert.equal(
+      dependencies.weatherRepository.source,
+      source
+    );
+
+    assert.equal(
+      dependencies.weatherService.source,
+      source
+    );
+  });
+}
+
+for (const weatherMaxAgeSeconds of [
+  120,
+  600,
+  900,
+  3600
+]) {
+  test(`Transmite el límite meteorológico ${weatherMaxAgeSeconds}`, async () => {
+    const { provider } = createTestProvider();
+
+    const dependencies = await createDependencies({
+      config: createConfig({
+        dataSource: "supabase",
+        weatherMaxAgeSeconds
+      }),
+
+      providerFactory: async () => provider
+    });
+
+    const snapshot =
+      await dependencies.weatherService
+        .getLatestSnapshot();
+
+    assert.equal(
+      snapshot.availability.maxAgeSeconds,
+      weatherMaxAgeSeconds
+    );
+  });
+}
+
+for (const weatherMaxAgeSeconds of [
+  0,
+  -1,
+  1.5,
+  "600",
+  null,
+  NaN,
+  Infinity
+]) {
+  test(`Rechaza límite meteorológico incorrecto ${String(weatherMaxAgeSeconds)}`, async () => {
+    const { provider } = createTestProvider();
+
+    await assert.rejects(
+      () => createDependencies({
+        config: createConfig({
+          dataSource: "supabase",
+          weatherMaxAgeSeconds
+        }),
+
+        providerFactory: async () => provider
+      }),
+
+      (error) => {
+        assert.ok(error instanceof ProviderError);
+
+        assert.equal(
+          error.code,
+          "INVALID_CONFIGURATION"
+        );
+
+        assert.equal(
+          error.stationType,
+          "weather"
+        );
+
+        return true;
+      }
+    );
+  });
+}
+
+// ========================================
+// INDEPENDENCIA ENTRE ESTACIONES
+// ========================================
+
+test("Mantiene límites de antigüedad independientes", async () => {
+  const { provider } = createTestProvider();
+
+  const dependencies = await createDependencies({
+    config: createConfig({
+      dataSource: "supabase",
+      soilMaxAgeSeconds: 300,
+      weatherMaxAgeSeconds: 900
+    }),
+
+    providerFactory: async () => provider
+  });
+
+  const [soil, weather] = await Promise.all([
+    dependencies.soilService.getLatestSnapshot(),
+    dependencies.weatherService.getLatestSnapshot()
+  ]);
+
+  assert.equal(
+    soil.availability.maxAgeSeconds,
+    300
+  );
+
+  assert.equal(
+    weather.availability.maxAgeSeconds,
+    900
+  );
+
+  assert.equal(
+    soil.availability.stationId,
+    "soil-01"
+  );
+
+  assert.equal(
+    weather.availability.stationId,
+    "weather-01"
+  );
+});
+
+test("Ambas estaciones reutilizan una sola instancia del proveedor", async () => {
+  let factoryCalls = 0;
+
+  const {
+    provider,
+    calls
+  } = createTestProvider();
+
+  const dependencies = await createDependencies({
+    config: createConfig({
+      dataSource: "supabase"
+    }),
+
+    providerFactory: async () => {
+      factoryCalls++;
+
+      return provider;
+    }
+  });
+
+  await dependencies.soilService
+    .getLatestSnapshot();
+
+  await dependencies.weatherService
+    .getLatestSnapshot();
+
+  assert.equal(factoryCalls, 1);
+
+  assert.deepEqual(calls, [
+    {
+      method: "getLatest",
+      stationType: "soil"
+    },
+    {
+      method: "getLatest",
+      stationType: "weather"
+    }
+  ]);
+});
+
+test("La inicialización meteorológica no realiza consultas adicionales", async () => {
+  const {
+    provider,
+    calls
+  } = createTestProvider();
+
+  await createDependencies({
+    config: createConfig({
+      dataSource: "supabase"
+    }),
+
+    providerFactory: async () => provider
+  });
+
+  assert.equal(calls.length, 0);
+});
+
+// ========================================
+// INTEGRACIÓN CON MOCK REAL
+// ========================================
+
+test("Inicializa las dos estaciones con el proveedor mock real", async () => {
+  const dependencies = await createDependencies({
+    config: createConfig({
+      dataSource: "mock"
+    })
+  });
+
+  const [soil, weather] = await Promise.all([
+    dependencies.soilService.getLatestSnapshot(),
+    dependencies.weatherService.getLatestSnapshot()
+  ]);
+
+  assert.equal(
+    soil.reading.source,
+    "mock"
+  );
+
+  assert.equal(
+    weather.reading.source,
+    "mock"
+  );
+
+  assert.equal(
+    soil.reading.stationId,
+    "soil-01"
+  );
+
+  assert.equal(
+    weather.reading.stationId,
+    "weather-01"
+  );
+
+  assert.equal(
+    Object.keys(soil.reading.measurements).length,
+    7
+  );
+
+  assert.equal(
+    Object.keys(weather.reading.measurements).length,
+    6
+  );
+
+  assert.equal(
+    soil.availability.status,
+    "available"
+  );
+
+  assert.equal(
+    weather.availability.status,
+    "available"
+  );
+});
+
+test("Conserva la precipitación válida igual a cero de mock", async () => {
+  const dependencies = await createDependencies({
+    config: createConfig({
+      dataSource: "mock"
+    })
+  });
+
+  const snapshot =
+    await dependencies.weatherService
+      .getLatestSnapshot();
+
+  assert.equal(
+    snapshot.reading.measurements.rainfall,
+    0
+  );
+
+  assert.equal(
+    snapshot.reading.quality.rainfall,
+    "valid"
+  );
+
+  assert.equal(
+    snapshot.reading.metadata.rainfallMode,
+    "interval"
   );
 });
