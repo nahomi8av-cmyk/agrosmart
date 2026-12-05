@@ -15,7 +15,11 @@
     "preview:soil-repository": "node backend/scripts/preview-soil-repository.js",
     "preview:availability": "node backend/scripts/preview-station-availability.js",
     "preview:soil-service": "node backend/scripts/preview-soil-service.js",
-    "preview:soil-api": "node backend/scripts/preview-soil-api.js"
+    "preview:soil-api": "node backend/scripts/preview-soil-api.js",
+    "preview:weather-normalizer": "node backend/scripts/preview-weather-normalizer.js",
+    "preview:weather-repository": "node backend/scripts/preview-weather-repository.js",
+    "preview:weather-service": "node backend/scripts/preview-weather-service.js",
+    "preview:weather-api": "node backend/scripts/preview-weather-api.js"
   },
   "engines": {
     "node": "24.x"

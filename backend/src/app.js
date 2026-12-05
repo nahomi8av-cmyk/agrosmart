@@ -18,7 +18,8 @@ const frontendPath = path.resolve(
 // ========================================
 
 export function createApp({
-  soilRoutes = null
+  soilRoutes = null,
+  weatherRoutes = null
 } = {}) {
   const app = express();
 
@@ -37,6 +38,9 @@ export function createApp({
   // Rutas de la estación de suelo.
   if (soilRoutes !== null) {
     app.use("/api/v1", soilRoutes);
+  }
+  if (weatherRoutes !== null) {
+    app.use("/api/v1", weatherRoutes);
   }
 
   // Manejo de rutas inexistentes de la API.

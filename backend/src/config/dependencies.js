@@ -2,6 +2,10 @@ import {
   createDataProvider
 } from "../repositories/providers/provider.factory.js";
 
+// ========================================
+// COMPONENTES DE SUELO
+// ========================================
+
 import {
   createSoilRepository
 } from "../repositories/soil.repository.js";
@@ -19,6 +23,26 @@ import {
 } from "../routes/soil.routes.js";
 
 // ========================================
+// COMPONENTES METEOROLÓGICOS
+// ========================================
+
+import {
+  createWeatherRepository
+} from "../repositories/weather.repository.js";
+
+import {
+  createWeatherService
+} from "../services/weather.service.js";
+
+import {
+  createWeatherController
+} from "../controllers/weather.controller.js";
+
+import {
+  createWeatherRoutes
+} from "../routes/weather.routes.js";
+
+// ========================================
 // INICIALIZACIÓN DE DEPENDENCIAS
 // ========================================
 
@@ -26,37 +50,69 @@ export async function createDependencies({
   config,
   providerFactory = createDataProvider
 } = {}) {
-  // Proveedor compartido de datos.
+  // Inicializar una sola instancia
+  // del proveedor de datos.
   const provider = await providerFactory({
     config
   });
 
-  // Repositorio de suelo.
+  // ========================================
+  // MÓDULO DE SUELO
+  // ========================================
+
   const soilRepository = createSoilRepository({
     provider
   });
 
-  // Servicio de suelo.
   const soilService = createSoilService({
     repository: soilRepository,
     maxAgeSeconds: config.soilMaxAgeSeconds
   });
 
-  // Controlador de suelo.
   const soilController = createSoilController({
     soilService
   });
 
-  // Rutas de suelo.
   const soilRoutes = createSoilRoutes({
     soilController
   });
 
+  // ========================================
+  // MÓDULO METEOROLÓGICO
+  // ========================================
+
+  const weatherRepository = createWeatherRepository({
+    provider
+  });
+
+  const weatherService = createWeatherService({
+    repository: weatherRepository,
+    maxAgeSeconds: config.weatherMaxAgeSeconds
+  });
+
+  const weatherController = createWeatherController({
+    weatherService
+  });
+
+  const weatherRoutes = createWeatherRoutes({
+    weatherController
+  });
+
+  // ========================================
+  // DEPENDENCIAS DISPONIBLES
+  // ========================================
+
   return Object.freeze({
     provider,
+
     soilRepository,
     soilService,
     soilController,
-    soilRoutes
+    soilRoutes,
+
+    weatherRepository,
+    weatherService,
+    weatherController,
+    weatherRoutes
   });
 }

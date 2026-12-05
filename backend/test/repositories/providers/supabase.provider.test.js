@@ -71,18 +71,19 @@ function createFakeClient(response) {
       const query = {};
 
       for (const method of [
-        "select",
-        "eq",
-        "gte",
-        "lt",
-        "order",
-        "limit"
-      ]) {
-        query[method] = (...args) => {
-          calls.push({ method, args });
-          return query;
-        };
-      }
+  "select",
+  "eq",
+  "not",
+  "gte",
+  "lt",
+  "order",
+  "limit"
+]) {
+  query[method] = (...args) => {
+    calls.push({ method, args });
+    return query;
+  };
+}
 
       query.abortSignal = async (signal) => {
         calls.push({
@@ -887,15 +888,16 @@ test("El proveedor no realiza operaciones de escritura", async () => {
   );
 
   const allowedMethods = new Set([
-    "from",
-    "select",
-    "eq",
-    "gte",
-    "lt",
-    "order",
-    "limit",
-    "abortSignal"
-  ]);
+  "from",
+  "select",
+  "eq",
+  "not",
+  "gte",
+  "lt",
+  "order",
+  "limit",
+  "abortSignal"
+]);
 
   for (const call of [
     ...soil.calls,
@@ -905,4 +907,212 @@ test("El proveedor no realiza operaciones de escritura", async () => {
       allowedMethods.has(call.method)
     );
   }
+});
+
+// ========================================
+// FILTRADO TEMPORAL METEOROLÓGICO - AGR-006
+// ========================================
+
+test("Excluye fechas nulas al consultar la última medición meteorológica", async () => {
+  const { provider, weather } =
+    createTestProvider();
+
+  await provider.getLatest("weather");
+
+  assert.deepEqual(
+    getCalls(weather, "not"),
+    [
+      {
+        method: "not",
+        args: ["created_at", "is", null]
+      }
+    ]
+  );
+});
+
+test("Excluye fechas nulas en consultas históricas meteorológicas", async () => {
+  const { provider, weather } =
+    createTestProvider();
+
+  await provider.getHistory(
+    "weather",
+    createHistoryQuery()
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "not"),
+    [
+      {
+        method: "not",
+        args: ["created_at", "is", null]
+      }
+    ]
+  );
+});
+
+test("No aplica el filtro de fechas nulas a la última medición de suelo", async () => {
+  const { provider, soil } =
+    createTestProvider();
+
+  await provider.getLatest("soil");
+
+  assert.equal(
+    getCalls(soil, "not").length,
+    0
+  );
+});
+
+test("No aplica el filtro de fechas nulas al historial de suelo", async () => {
+  const { provider, soil } =
+    createTestProvider();
+
+  await provider.getHistory(
+    "soil",
+    createHistoryQuery()
+  );
+
+  assert.equal(
+    getCalls(soil, "not").length,
+    0
+  );
+});
+
+test("Aplica el filtro meteorológico antes del límite de registros", async () => {
+  const { provider, weather } =
+    createTestProvider();
+
+  await provider.getLatest("weather");
+
+  const methods = weather.calls.map(
+    (call) => call.method
+  );
+
+  const filterIndex = methods.indexOf("not");
+  const limitIndex = methods.indexOf("limit");
+
+  assert.ok(filterIndex >= 0);
+  assert.ok(limitIndex >= 0);
+  assert.ok(filterIndex < limitIndex);
+});
+
+// ========================================
+// OPTIMIZACIÓN DE CONSULTAS METEOROLÓGICAS
+// ========================================
+
+test("Solicita únicamente un registro para la última medición meteorológica", async () => {
+  const { provider, weather } =
+    createTestProvider();
+
+  await provider.getLatest("weather");
+
+  assert.deepEqual(
+    getCalls(weather, "limit")[0].args,
+    [1]
+  );
+});
+
+test("Ordena clima por fecha descendente e id como desempate", async () => {
+  const { provider, weather } =
+    createTestProvider();
+
+  await provider.getLatest("weather");
+
+  assert.deepEqual(
+    getCalls(weather, "order").map(
+      (call) => call.args
+    ),
+    [
+      ["created_at", { ascending: false }],
+      ["id", { ascending: false }]
+    ]
+  );
+});
+
+test("Aplica los límites temporales y de registros al historial meteorológico", async () => {
+  const { provider, weather, soil } =
+    createTestProvider();
+
+  const query = createHistoryQuery({
+    limit: 100
+  });
+
+  await provider.getHistory(
+    "weather",
+    query
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "gte")[0].args,
+    ["created_at", query.from]
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "lt")[0].args,
+    ["created_at", query.to]
+  );
+
+  assert.deepEqual(
+    getCalls(weather, "limit")[0].args,
+    [100]
+  );
+
+  assert.equal(soil.calls.length, 0);
+});
+
+test("Devuelve null cuando no existen registros meteorológicos con fecha", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([])
+  });
+
+  assert.equal(
+    await provider.getLatest("weather"),
+    null
+  );
+});
+
+test("Devuelve historial meteorológico vacío cuando no hay coincidencias", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([])
+  });
+
+  assert.deepEqual(
+    await provider.getHistory(
+      "weather",
+      createHistoryQuery()
+    ),
+    []
+  );
+});
+
+test("Devuelve el historial meteorológico en orden ascendente", async () => {
+  const { provider } = createTestProvider({
+    weatherResponse: successResponse([
+      createWeatherRow({
+        id: 670,
+        created_at: "2026-12-05T02:08:20Z"
+      }),
+
+      createWeatherRow({
+        id: 669,
+        created_at: "2026-12-05T02:03:20Z"
+      }),
+
+      createWeatherRow({
+        id: 668,
+        created_at: "2026-12-05T01:58:20Z"
+      })
+    ])
+  });
+
+  const records = await provider.getHistory(
+    "weather",
+    createHistoryQuery({
+      to: "2026-12-06T00:00:00.000Z"
+    })
+  );
+
+  assert.deepEqual(
+    records.map((record) => record.id),
+    [668, 669, 670]
+  );
 });

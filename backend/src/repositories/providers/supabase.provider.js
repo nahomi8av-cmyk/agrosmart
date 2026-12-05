@@ -60,24 +60,35 @@ export function createSupabaseProvider({
   // ========================================
 
   function createQuery(stationType) {
-    const config = STATIONS_CONFIG[stationType];
+  const station = STATIONS_CONFIG[stationType];
 
-    const client = clients[stationType];
+  const client = stationType === "soil"
+    ? soilClient
+    : weatherClient;
 
-    let query = client
-      .from(config.table)
-      .select(config.columns.join(","));
+  let query = client
+    .from(station.table)
+    .select(station.columns.join(","));
 
-    // Filtrar por dispositivo cuando corresponda.
-    if (config.deviceColumn && config.deviceId) {
-      query = query.eq(
-        config.deviceColumn,
-        config.deviceId
-      );
-    }
-
-    return query;
+  // Filtrar el dispositivo de suelo.
+  if (stationType === "soil") {
+    query = query.eq(
+      station.deviceColumn,
+      station.deviceId
+    );
   }
+
+  // Excluir registros meteorológicos sin fecha.
+  if (stationType === "weather") {
+    query = query.not(
+      station.timestampColumn,
+      "is",
+      null
+    );
+  }
+
+  return query;
+}
 
   // ========================================
   // EJECUCIÓN SEGURA DE CONSULTAS
