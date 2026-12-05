@@ -830,3 +830,194 @@ test("Respeta el límite máximo sobre los historiales originales", async () => 
 
   assert.equal(records.length, 1000);
 });
+
+// ========================================
+// PAGINACIÓN HISTÓRICA - AGR-007
+// ========================================
+
+test("Expone getHistoryPage en el proveedor mock", async () => {
+  const provider = await createMockProvider();
+
+  assert.equal(
+    typeof provider.getHistoryPage,
+    "function"
+  );
+});
+
+const historyPageCases = [
+  // Días, límite, registros esperados,
+  // truncamiento esperado.
+
+  [1, 500, 288, false],
+  [1, 288, 288, false],
+  [1, 287, 287, true],
+  [7, 500, 500, true],
+  [7, 1000, 1000, true],
+  [30, 1000, 1000, true],
+  [7, 1, 1, true]
+];
+
+for (const stationType of [
+  "soil",
+  "weather"
+]) {
+  for (const [
+    days,
+    limit,
+    expectedCount,
+    expectedTruncated
+  ] of historyPageCases) {
+    test(`Pagina ${stationType}: ${days} días, límite ${limit}`, async () => {
+      const provider =
+        await createMockProvider();
+
+      const latest =
+        await provider.getLatest(
+          stationType
+        );
+
+      const end =
+        Date.parse(latest.measuredAt) + 1;
+
+      const query = {
+        from: new Date(
+          end - days * 86400000
+        ).toISOString(),
+
+        to: new Date(end).toISOString(),
+
+        limit
+      };
+
+      const result =
+        await provider.getHistoryPage(
+          stationType,
+          query
+        );
+
+      assert.equal(
+        result.records.length,
+        expectedCount
+      );
+
+      assert.equal(
+        result.truncated,
+        expectedTruncated
+      );
+
+      assert.deepEqual(
+        result.records,
+
+        await provider.getHistory(
+          stationType,
+          query
+        )
+      );
+
+      assert.equal(
+        result.records.at(-1).id,
+        latest.id
+      );
+
+      const identifiers = new Set(
+        result.records.map(
+          (record) => record.id
+        )
+      );
+
+      assert.equal(
+        identifiers.size,
+        result.records.length
+      );
+    });
+  }
+
+  test(`Devuelve historial vacío paginado de ${stationType}`, async () => {
+    const provider =
+      await createMockProvider();
+
+    const result =
+      await provider.getHistoryPage(
+        stationType,
+
+        {
+          from: "2000-01-01T00:00:00Z",
+          to: "2000-01-02T00:00:00Z",
+          limit: 500
+        }
+      );
+
+    assert.deepEqual(
+      result,
+      {
+        records: [],
+        truncated: false
+      }
+    );
+  });
+}
+
+test("Rechaza límites superiores a 1000 en historial paginado mock", async () => {
+  const provider =
+    await createMockProvider();
+
+  await assert.rejects(
+    () => provider.getHistoryPage(
+      "weather",
+
+      {
+        from: "2026-12-01T00:00:00Z",
+        to: "2026-12-05T00:00:00Z",
+        limit: 1001
+      }
+    ),
+
+    (error) =>
+      error instanceof ProviderError &&
+      error.code === "INVALID_QUERY"
+  );
+});
+
+test("Los resultados paginados mock son independientes", async () => {
+  const provider =
+    await createMockProvider();
+
+  const latest = await provider.getLatest(
+    "weather"
+  );
+
+  const end =
+    Date.parse(latest.measuredAt) + 1;
+
+  const query = {
+    from: new Date(
+      end - 86400000
+    ).toISOString(),
+
+    to: new Date(end).toISOString(),
+
+    limit: 5
+  };
+
+  const first =
+    await provider.getHistoryPage(
+      "weather",
+      query
+    );
+
+  const second =
+    await provider.getHistoryPage(
+      "weather",
+      query
+    );
+
+  first.records[0]
+    .measurements.airTemperature = 999;
+
+  assert.notEqual(
+    second.records[0]
+      .measurements.airTemperature,
+
+    999
+  );
+});

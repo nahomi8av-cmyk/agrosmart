@@ -7,6 +7,10 @@ import {
   STATION_AVAILABILITY
 } from "../utils/station-availability.js";
 
+import {
+  createHistoryHandler
+} from "./history.controller.helpers.js";
+
 // ========================================
 // CREACIÓN DEL CONTROLADOR
 // ========================================
@@ -65,10 +69,22 @@ export function createWeatherController({
   }
 
   // ========================================
+// GET /api/v1/weather/history
+// ========================================
+
+const getHistory = createHistoryHandler({
+  service: weatherService,
+
+  errorMessage:
+    "No fue posible obtener el historial de la estación meteorológica."
+});
+
+  // ========================================
   // INTERFAZ PÚBLICA
   // ========================================
 
   return Object.freeze({
-    getLatest
-  });
+  getLatest,
+  getHistory
+});
 }

@@ -10,7 +10,8 @@ export function createSoilRoutes({
   // Validar el controlador recibido.
   if (
     !soilController ||
-    typeof soilController.getLatest !== "function"
+    typeof soilController.getLatest !== "function" ||
+    typeof soilController.getHistory !== "function"
   ) {
     throw new TypeError(
       "El controlador de suelo no es válido."
@@ -27,6 +28,12 @@ export function createSoilRoutes({
   router.get(
     "/soil/latest",
     soilController.getLatest
+  );
+
+  // GET /api/v1/soil/history
+  router.get(
+    "/soil/history",
+    soilController.getHistory
   );
 
   return router;

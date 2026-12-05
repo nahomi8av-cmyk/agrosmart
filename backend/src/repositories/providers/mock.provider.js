@@ -16,6 +16,10 @@ import {
   validateHistoryQuery
 } from "./provider.helpers.js";
 
+import {
+  HISTORY_CONFIG
+} from "../../config/history.config.js";
+
 const SOURCE = "mock";
 
 const DEFAULT_MOCK_DIRECTORY = fileURLToPath(
@@ -281,43 +285,102 @@ export async function createMockProvider({
   // HISTORIAL DE MEDICIONES
   // ========================================
 
-  async function getHistory(
-    stationType,
-    query
-  ) {
-    const records = getStationRecords(
-      stationType
+  // ========================================
+// FILTRADO HISTÓRICO COMPARTIDO
+// ========================================
+
+function filterHistory(stationType, query) {
+  const records = getStationRecords(
+    stationType
+  );
+
+  const {
+    from,
+    to,
+    limit
+  } = validateHistoryQuery(query, {
+    source: SOURCE,
+    stationType
+  });
+
+  const fromTimestamp = Date.parse(from);
+  const toTimestamp = Date.parse(to);
+
+  const filtered = records.filter((record) => {
+    const timestamp = Date.parse(
+      record.measuredAt
     );
 
-    const {
-      from,
-      to,
-      limit
-    } = validateHistoryQuery(query, {
-      source: SOURCE,
-      stationType
-    });
+    return timestamp >= fromTimestamp &&
+      timestamp < toTimestamp;
+  });
 
-    const fromTimestamp = Date.parse(from);
-    const toTimestamp = Date.parse(to);
+  return {
+    filtered,
+    limit
+  };
+}
 
-    const filtered = records.filter((record) => {
-      const timestamp = Date.parse(
-        record.measuredAt
-      );
+// ========================================
+// HISTORIAL DE MEDICIONES
+// ========================================
 
-      return timestamp >= fromTimestamp &&
-        timestamp < toTimestamp;
-    });
+async function getHistory(
+  stationType,
+  query
+) {
+  const {
+    filtered,
+    limit
+  } = filterHistory(
+    stationType,
+    query
+  );
 
-    const limited = filtered.slice(-limit);
+  return structuredClone(
+    filtered.slice(-limit)
+  );
+}
 
-    return structuredClone(limited);
-  }
+// ========================================
+// HISTORIAL CON DETECCIÓN DE TRUNCAMIENTO
+// ========================================
+
+async function getHistoryPage(
+  stationType,
+  query
+) {
+  const {
+    filtered,
+    limit
+  } = filterHistory(
+    stationType,
+    query
+  );
+
+  const lookaheadLimit =
+    limit + HISTORY_CONFIG.lookaheadRecords;
+
+  const selected = filtered.slice(
+    -lookaheadLimit
+  );
+
+  const truncated =
+    selected.length > limit;
+
+  return {
+    records: structuredClone(
+      selected.slice(-limit)
+    ),
+
+    truncated
+  };
+}
 
   return Object.freeze({
-    source: SOURCE,
-    getLatest,
-    getHistory
-  });
+  source: SOURCE,
+  getLatest,
+  getHistory,
+  getHistoryPage
+});
 }

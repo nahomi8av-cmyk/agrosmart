@@ -19,18 +19,31 @@ function createTestController() {
   const calls = [];
 
   const weatherController = {
-    getLatest(req, res) {
-      calls.push({
-        method: req.method,
-        path: req.path
-      });
+  getLatest(req, res) {
+    calls.push({
+      method: req.method,
+      path: req.path
+    });
 
-      return res.status(200).json({
-        success: true,
-        handler: "getLatest"
-      });
-    }
-  };
+    return res.status(200).json({
+      success: true,
+      handler: "getLatest"
+    });
+  },
+
+  getHistory(req, res) {
+    calls.push({
+      method: req.method,
+      path: req.path,
+      query: { ...req.query }
+    });
+
+    return res.status(200).json({
+      success: true,
+      handler: "getHistory"
+    });
+  }
+};
 
   return {
     weatherController,
@@ -166,7 +179,6 @@ test("Registra GET /api/v1/weather/latest", async (t) => {
 
 for (const path of [
   "/weather/latest",
-  "/api/v1/weather/history",
   "/api/v1/weather",
   "/api/v1/weather/unknown",
   "/api/v1/soil/latest",
@@ -226,3 +238,56 @@ for (const method of [
     assert.equal(calls.length, 0);
   });
 }
+
+// ========================================
+// ENDPOINT HISTÓRICO - AGR-007
+// ========================================
+
+test("Registra GET /api/v1/weather/history", async (t) => {
+  const {
+    baseUrl,
+    calls
+  } = await startTestServer(t);
+
+  const response = await fetch(
+    `${baseUrl}/api/v1/weather/history?period=30d&limit=1000`,
+
+    {
+      signal: AbortSignal.timeout(5000)
+    }
+  );
+
+  assert.equal(response.status, 200);
+
+  assert.deepEqual(
+    await response.json(),
+    {
+      success: true,
+      handler: "getHistory"
+    }
+  );
+
+  assert.deepEqual(calls, [
+    {
+      method: "GET",
+      path: "/weather/history",
+
+      query: {
+        period: "30d",
+        limit: "1000"
+      }
+    }
+  ]);
+});
+
+test("Rechaza controlador meteorológico sin getHistory", () => {
+  assert.throws(
+    () => createWeatherRoutes({
+      weatherController: {
+        getLatest() {}
+      }
+    }),
+
+    TypeError
+  );
+});

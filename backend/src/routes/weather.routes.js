@@ -10,7 +10,8 @@ export function createWeatherRoutes({
   // Validar el controlador recibido.
   if (
     !weatherController ||
-    typeof weatherController.getLatest !== "function"
+    typeof weatherController.getLatest !== "function" ||
+    typeof weatherController.getHistory !== "function"
   ) {
     throw new TypeError(
       "El controlador meteorológico no es válido."
@@ -20,12 +21,19 @@ export function createWeatherRoutes({
   const router = Router();
 
   // ========================================
-  // ÚLTIMA MEDICIÓN METEOROLÓGICA
+  // ENDPOINTS METEOROLÓGICOS
   // ========================================
 
+  // GET /api/v1/weather/latest
   router.get(
     "/weather/latest",
     weatherController.getLatest
+  );
+
+  // GET /api/v1/weather/history
+  router.get(
+    "/weather/history",
+    weatherController.getHistory
   );
 
   return router;

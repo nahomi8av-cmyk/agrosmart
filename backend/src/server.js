@@ -46,16 +46,31 @@ async function startServer() {
       `Correo: ${env.email.enabled ? "Habilitado" : "Deshabilitado"}`
     );
 
-    console.log(
-      "Endpoint de salud: /api/v1/health"
-    );
+    // ========================================
+// ENDPOINTS DISPONIBLES
+// ========================================
 
-    console.log(
-      "Endpoint de suelo: /api/v1/soil/latest"
-    );
-    console.log(
-      `Clima: http://localhost:${env.port}/api/v1/weather/latest`
-    );
+console.log("\nEndpoints disponibles:");
+
+console.log(
+  "  Salud: GET /api/v1/health"
+);
+
+console.log(
+  "  Suelo: GET /api/v1/soil/latest"
+);
+
+console.log(
+  "  Historial de suelo: GET /api/v1/soil/history"
+);
+
+console.log(
+  "  Clima: GET /api/v1/weather/latest"
+);
+
+console.log(
+  "  Historial de clima: GET /api/v1/weather/history"
+);
 
     console.log("========================================");
   });

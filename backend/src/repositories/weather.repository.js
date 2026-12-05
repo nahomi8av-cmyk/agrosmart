@@ -7,6 +7,10 @@ import {
   PROVIDER_ERROR_CODES
 } from "./providers/provider.error.js";
 
+import {
+  getNormalizedHistoryPage
+} from "./history.repository.helpers.js";
+
 const STATION_TYPE = "weather";
 
 // ========================================
@@ -92,12 +96,37 @@ export function createWeatherRepository({
   }
 
   // ========================================
+// HISTORIAL PAGINADO
+// ========================================
+
+async function getHistoryPage({
+  from,
+  to,
+  limit
+} = {}) {
+  return getNormalizedHistoryPage({
+    provider,
+
+    stationType: STATION_TYPE,
+
+    normalizeReading: normalizeWeatherReading,
+
+    query: {
+      from,
+      to,
+      limit
+    }
+  });
+}
+
+  // ========================================
   // INTERFAZ PÚBLICA
   // ========================================
 
   return Object.freeze({
-    source,
-    getLatest,
-    getHistory
-  });
+  source,
+  getLatest,
+  getHistory,
+  getHistoryPage
+});
 }

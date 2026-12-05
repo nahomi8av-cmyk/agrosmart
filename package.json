@@ -19,7 +19,13 @@
     "preview:weather-normalizer": "node backend/scripts/preview-weather-normalizer.js",
     "preview:weather-repository": "node backend/scripts/preview-weather-repository.js",
     "preview:weather-service": "node backend/scripts/preview-weather-service.js",
-    "preview:weather-api": "node backend/scripts/preview-weather-api.js"
+    "preview:weather-api": "node backend/scripts/preview-weather-api.js",
+    "preview:history-query": "node backend/scripts/preview-history-query.js",
+    "preview:history-repositories": "node backend/scripts/preview-history-repositories.js",
+    "preview:statistics": "node backend/scripts/preview-statistics.js",
+    "preview:history-service": "node backend/scripts/preview-history-service.js",
+    "preview:station-history": "node backend/scripts/preview-station-history.js",
+    "preview:history-controllers": "node backend/scripts/preview-history-controllers.js"
   },
   "engines": {
     "node": "24.x"
