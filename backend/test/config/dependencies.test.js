@@ -123,7 +123,11 @@ test("Construye todos los componentes de suelo", async () => {
 "chatService",
 "chatController",
 "chatRateLimit",
-"chatRoutes"
+"chatRoutes",
+
+"reportService",
+"reportController",
+"reportRoutes"
   ].sort()
 );
 

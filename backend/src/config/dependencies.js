@@ -102,6 +102,18 @@ import {
   createChatRateLimitMiddleware
 } from "../middlewares/chat-rate-limit.middleware.js";
 
+import {
+  createReportService
+} from "../services/report.service.js";
+
+import {
+  createReportController
+} from "../controllers/report.controller.js";
+
+import {
+  createReportRoutes
+} from "../routes/report.routes.js";
+
 // ========================================
 // INICIALIZACIÓN DE DEPENDENCIAS
 // ========================================
@@ -264,6 +276,24 @@ const chatRoutes = createChatRoutes({
   chatRateLimit
 });
 
+// ========================================
+// MÓDULO DE REPORTES
+// ========================================
+
+const reportService = createReportService({
+  dashboardService,
+  soilService,
+  weatherService
+});
+
+const reportController = createReportController({
+  reportService
+});
+
+const reportRoutes = createReportRoutes({
+  reportController
+});
+
   // ========================================
 // DEPENDENCIAS DISPONIBLES
 // ========================================
@@ -297,6 +327,10 @@ geminiProvider,
 chatService,
 chatController,
 chatRateLimit,
-chatRoutes
+chatRoutes,
+
+reportService,
+reportController,
+reportRoutes
 });
 }

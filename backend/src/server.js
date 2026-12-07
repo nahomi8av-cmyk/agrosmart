@@ -23,7 +23,8 @@ async function startServer() {
   dashboardRoutes: dependencies.dashboardRoutes,
   analysisRoutes: dependencies.analysisRoutes,
   alertsRoutes: dependencies.alertsRoutes,
-  chatRoutes: dependencies.chatRoutes
+  chatRoutes: dependencies.chatRoutes,
+  reportRoutes: dependencies.reportRoutes
   });
 
   // Iniciar el servidor HTTP.
@@ -62,6 +63,9 @@ console.log(
   "  Chatbot: POST /api/v1/chat"
 );
 
+console.log(
+  "  Reporte diario: GET /api/v1/reports/daily"
+);
         // ========================================
     // ENDPOINTS DISPONIBLES
     // ========================================
