@@ -46,8 +46,8 @@ import {
 } from "./pages/alerts.js";
 
 import {
-  renderChatbot,
-  mountChatbot
+  renderChatbotPage,
+  mountChatbotPage
 } from "./pages/chatbot.js";
 
 import {
@@ -58,6 +58,11 @@ import {
 import {
   initializeMobileNavigation
 } from "./core/mobile-navigation.js";
+
+import {
+  mountChatbotWidget
+} from "./components/chatbot-widget.js";
+
 // ========================================
 // ESTADO DEL SISTEMA
 // ========================================
@@ -186,8 +191,8 @@ registerRoute(
 
   registerRoute(
   "/chatbot",
-  renderChatbot,
-  mountChatbot
+  renderChatbotPage,
+  mountChatbotPage
 );
 
  registerRoute(
@@ -248,7 +253,7 @@ function initializeApp() {
   initializeMobileNavigation();
 
   initializeRouter();
-
+  mountChatbotWidget();
   checkHealth();
 }
 
