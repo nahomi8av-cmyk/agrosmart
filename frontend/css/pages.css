@@ -1850,3 +1850,132 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
+
+/* ========================================
+   DASHBOARD FUNCIONAL - AGR-012
+   ======================================== */
+
+.dashboard-overview {
+  --overview-accent: #64748b;
+  --overview-soft: #f1f5f9;
+  --overview-text: #475569;
+
+  border-left-color: var(--overview-accent);
+}
+
+.dashboard-overview[data-overall-status="normal"] {
+  --overview-accent: #16a34a;
+  --overview-soft: #dcfce7;
+  --overview-text: #166534;
+}
+
+.dashboard-overview[data-overall-status="attention"] {
+  --overview-accent: #d97706;
+  --overview-soft: #fef3c7;
+  --overview-text: #92400e;
+}
+
+.dashboard-overview[data-overall-status="critical"] {
+  --overview-accent: #dc2626;
+  --overview-soft: #fee2e2;
+  --overview-text: #991b1b;
+}
+
+.dashboard-overview .overview-icon {
+  color: var(--overview-text);
+  background-color: var(--overview-soft);
+}
+
+.dashboard-overview .overview-title {
+  color: var(--overview-text);
+}
+
+.dashboard-feedback {
+  padding: var(--space-4);
+
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-feedback[hidden] {
+  display: none;
+}
+
+.dashboard-feedback[data-status="error"] {
+  color: #92400e;
+  background-color: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.dashboard-demo-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+
+  padding: var(--space-4);
+
+  color: #1e40af;
+  background-color: #eff6ff;
+
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+
+  font-size: var(--font-size-sm);
+}
+
+.dashboard-demo-notice > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.dashboard-demo-notice p {
+  margin-top: var(--space-1);
+}
+
+.dashboard-rainfall-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+
+.dashboard-alert-header {
+  flex-wrap: wrap;
+}
+
+#dashboard-content .metric-card-value {
+  overflow-wrap: anywhere;
+}
+
+#dashboard-content .metric-card-details {
+  overflow-wrap: anywhere;
+}
+
+#dashboard-content .station-card-time {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  #dashboard-content .station-card {
+    flex-wrap: wrap;
+  }
+
+  #dashboard-content .station-card-actions {
+    margin-left: auto;
+  }
+
+  #dashboard-refresh-button {
+    width: 100%;
+    justify-content: center;
+  }
+}

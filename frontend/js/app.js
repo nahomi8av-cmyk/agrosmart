@@ -21,7 +21,8 @@ import {
 } from "./components/header.js";
 
 import {
-  renderDashboard
+  renderDashboard,
+  mountDashboard
 } from "./pages/dashboard.js";
 
 import {
@@ -152,9 +153,10 @@ async function checkHealth() {
 
 function registerPages() {
   registerRoute(
-    "/dashboard",
-    renderDashboard
-  );
+  "/dashboard",
+  renderDashboard,
+  mountDashboard
+);
 
   registerRoute(
     "/soil",

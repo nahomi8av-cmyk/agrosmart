@@ -1,8 +1,12 @@
 import {
-  escapeHtml,
-  formatNumber,
-  formatDateTime
+  escapeHtml
 } from "../core/utils.js";
+
+import {
+  formatNumber,
+  formatDateTime,
+  formatWindDirectionLabel
+} from "../core/formatters.js";
 
 import {
   renderStatusBadge
@@ -124,14 +128,31 @@ export function renderMetricCard({
   unit = null,
   status = "no_data",
   measuredAt = null,
-  reference = null
+  reference = null,
+  message = null,
+  metadata = null
 } = {}) {
-  const config = getVariableConfig(variable);
+  const config =
+    getVariableConfig(variable);
 
-  const hasValue = Number.isFinite(value)
-    && status !== "invalid"
-    && status !== "no_data"
-    && status !== "unavailable";
+  const hasValue =
+    Number.isFinite(value) &&
+    status !== "invalid" &&
+    status !== "no_data" &&
+    status !== "unavailable";
+
+  const isWindDirection =
+    variable === "windDirection";
+
+  const displayValue = !hasValue
+    ? "—"
+    : isWindDirection
+      ? formatWindDirectionLabel(value)
+      : formatNumber(value);
+
+  const estimated =
+    metadata?.measuredAtEstimated === true ||
+    metadata?.timestampApproximation === true;
 
   return `
     <article class="metric-card">
@@ -150,11 +171,11 @@ export function renderMetricCard({
 
       <div class="metric-card-reading">
         <span class="metric-card-value tabular-numbers">
-          ${hasValue ? formatNumber(value) : "—"}
+          ${escapeHtml(displayValue)}
         </span>
 
         ${
-          hasValue && unit
+          hasValue && unit && !isWindDirection
             ? `
               <span class="metric-card-unit">
                 ${escapeHtml(unit)}
@@ -169,11 +190,27 @@ export function renderMetricCard({
       </div>
 
       <div class="metric-card-details">
-        <p>${escapeHtml(renderReference(reference))}</p>
+        <p>
+          ${escapeHtml(renderReference(reference))}
+        </p>
+
+        ${
+          message
+            ? `<p>${escapeHtml(message)}</p>`
+            : ""
+        }
 
         <p class="metric-card-timestamp">
-          <i data-lucide="clock" aria-hidden="true"></i>
-          ${escapeHtml(formatDateTime(measuredAt))}
+          <i
+            data-lucide="clock"
+            aria-hidden="true"
+          ></i>
+
+          ${escapeHtml(
+            formatDateTime(measuredAt, {
+              estimated
+            })
+          )}
         </p>
       </div>
     </article>
