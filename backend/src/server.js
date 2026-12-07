@@ -20,7 +20,10 @@ async function startServer() {
   const app = createApp({
     soilRoutes: dependencies.soilRoutes,
     weatherRoutes: dependencies.weatherRoutes,
-  dashboardRoutes: dependencies.dashboardRoutes
+  dashboardRoutes: dependencies.dashboardRoutes,
+  analysisRoutes: dependencies.analysisRoutes,
+  alertsRoutes: dependencies.alertsRoutes,
+  chatRoutes: dependencies.chatRoutes
   });
 
   // Iniciar el servidor HTTP.
@@ -46,6 +49,18 @@ async function startServer() {
     console.log(
       `Correo: ${env.email.enabled ? "Habilitado" : "Deshabilitado"}`
     );
+
+    console.log(
+  "  Análisis: GET /api/v1/analysis"
+);
+
+console.log(
+  "  Alertas: GET /api/v1/alerts"
+);
+
+    console.log(
+  "  Chatbot: POST /api/v1/chat"
+);
 
         // ========================================
     // ENDPOINTS DISPONIBLES

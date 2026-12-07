@@ -20,7 +20,10 @@ const frontendPath = path.resolve(
 export function createApp({
   soilRoutes = null,
   weatherRoutes = null,
-  dashboardRoutes = null
+  dashboardRoutes = null,
+  analysisRoutes = null,
+  alertsRoutes = null,
+  chatRoutes = null
 } = {}) {
   const app = express();
 
@@ -49,6 +52,18 @@ if (weatherRoutes !== null) {
 // Rutas del dashboard general.
 if (dashboardRoutes !== null) {
   app.use("/api/v1", dashboardRoutes);
+}
+
+if (analysisRoutes !== null) {
+  app.use("/api/v1", analysisRoutes);
+}
+
+if (alertsRoutes !== null) {
+  app.use("/api/v1", alertsRoutes);
+}
+
+if (chatRoutes !== null) {
+  app.use("/api/v1", chatRoutes);
 }
 
   // Manejo de rutas inexistentes de la API.

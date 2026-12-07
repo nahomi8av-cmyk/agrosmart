@@ -80,11 +80,33 @@ export const env = {
   },
 
   ai: {
-    enabled: readBoolean("AI_ENABLED"),
-    provider: readOption("AI_PROVIDER", "gemini", ["gemini"]),
-    apiKey: readString("GEMINI_API_KEY"),
-    model: readString("GEMINI_MODEL")
-  },
+  enabled: readBoolean("AI_ENABLED"),
+  provider: readOption("AI_PROVIDER", "gemini", ["gemini"]),
+  apiKey: readString("GEMINI_API_KEY"),
+  model: readString("GEMINI_MODEL"),
+
+  timeoutMs: readInteger(
+    "GEMINI_TIMEOUT_MS",
+    15000,
+    1000,
+    60000
+  ),
+
+  chatClientRequestsPerMinute: readInteger(
+    "CHAT_CLIENT_REQUESTS_PER_MINUTE",
+    5
+  ),
+
+  chatGlobalRequestsPerMinute: readInteger(
+    "CHAT_GLOBAL_REQUESTS_PER_MINUTE",
+    10
+  ),
+
+  chatGlobalRequestsPerDay: readInteger(
+    "CHAT_GLOBAL_REQUESTS_PER_DAY",
+    100
+  )
+},
 
   email: {
     enabled: readBoolean("EMAIL_ENABLED"),
