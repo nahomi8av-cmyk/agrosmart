@@ -19,7 +19,8 @@ async function startServer() {
   // Crear la aplicación con sus rutas.
   const app = createApp({
     soilRoutes: dependencies.soilRoutes,
-    weatherRoutes: dependencies.weatherRoutes
+    weatherRoutes: dependencies.weatherRoutes,
+  dashboardRoutes: dependencies.dashboardRoutes
   });
 
   // Iniciar el servidor HTTP.
@@ -46,31 +47,35 @@ async function startServer() {
       `Correo: ${env.email.enabled ? "Habilitado" : "Deshabilitado"}`
     );
 
+        // ========================================
+    // ENDPOINTS DISPONIBLES
     // ========================================
-// ENDPOINTS DISPONIBLES
-// ========================================
 
-console.log("\nEndpoints disponibles:");
+    console.log("\nEndpoints disponibles:");
 
-console.log(
-  "  Salud: GET /api/v1/health"
-);
+    console.log(
+      "  Salud: GET /api/v1/health"
+    );
 
-console.log(
-  "  Suelo: GET /api/v1/soil/latest"
-);
+    console.log(
+      "  Dashboard: GET /api/v1/dashboard"
+    );
 
-console.log(
-  "  Historial de suelo: GET /api/v1/soil/history"
-);
+    console.log(
+      "  Suelo: GET /api/v1/soil/latest"
+    );
 
-console.log(
-  "  Clima: GET /api/v1/weather/latest"
-);
+    console.log(
+      "  Historial de suelo: GET /api/v1/soil/history"
+    );
 
-console.log(
-  "  Historial de clima: GET /api/v1/weather/history"
-);
+    console.log(
+      "  Clima: GET /api/v1/weather/latest"
+    );
+
+    console.log(
+      "  Historial de clima: GET /api/v1/weather/history"
+    );
 
     console.log("========================================");
   });

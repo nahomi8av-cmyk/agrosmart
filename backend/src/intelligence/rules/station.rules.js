@@ -18,6 +18,10 @@ import {
   CompatibilityReason
 } from "../compatibility.js";
 
+import {
+  STATION_AVAILABILITY
+} from "../../utils/station-availability.js";
+
 // =============================================
 // ESTACIONES MONITOREADAS
 // =============================================
@@ -52,6 +56,27 @@ function hasReading(context, stationType) {
   return (
     context.readings[stationType] !== null &&
     context.readings[stationType] !== undefined
+  );
+}
+
+// Verificar si ocurrió un error de consulta
+// al recuperar información de una estación.
+function hasQueryError(context, stationType) {
+  return (
+    context.stationStatuses?.[stationType] ===
+    STATION_AVAILABILITY.ERROR
+  );
+}
+
+// Distinguir una estación sin registros
+// de una estación con error de consulta.
+function isStationUnavailable(
+  context,
+  stationType
+) {
+  return (
+    !hasReading(context, stationType) &&
+    !hasQueryError(context, stationType)
   );
 }
 
@@ -254,11 +279,14 @@ const unavailableStationRule = Object.freeze({
   // IF: al menos una estación no contiene
   // registros disponibles.
   when(context) {
-    return stationTypes.some(
-      (stationType) =>
-        !hasReading(context, stationType)
-    );
-  },
+  return stationTypes.some(
+    (stationType) =>
+      isStationUnavailable(
+        context,
+        stationType
+      )
+  );
+},
 
   // THEN: generar una alerta por cada
   // estación sin registros.
@@ -266,7 +294,10 @@ const unavailableStationRule = Object.freeze({
     const alerts = [];
 
     for (const stationType of stationTypes) {
-      if (hasReading(context, stationType)) {
+      if (!isStationUnavailable(
+        context,
+        stationType
+      )) {
         continue;
       }
 
@@ -534,8 +565,87 @@ const unavailableReferencesRule =
   });
 
 // =============================================
-// CATÁLOGO DE REGLAS TÉCNICAS
+// RULE-STATION-007
+// ERROR DE CONSULTA
 // =============================================
+
+const stationQueryErrorRule = Object.freeze({
+  id: "RULE-STATION-007",
+
+  category: AlertCategory.STATION,
+
+  title: "Error de consulta",
+
+  recommendationIds: Object.freeze([
+    "REC-MONITORING-001"
+  ]),
+
+  // IF: al menos una estación presenta
+  // un error de consulta.
+  when(context) {
+    return stationTypes.some(
+      (stationType) =>
+        hasQueryError(
+          context,
+          stationType
+        )
+    );
+  },
+
+  // THEN: generar una alerta técnica
+  // por cada estación afectada.
+  then(context) {
+    const alerts = [];
+
+    for (const stationType of stationTypes) {
+      if (!hasQueryError(
+        context,
+        stationType
+      )) {
+        continue;
+      }
+
+      const stationName =
+        stationNames[stationType];
+
+      alerts.push(
+        createAlert({
+          ruleId: "RULE-STATION-007",
+
+          scopeId: getStationScopeId(
+            context,
+            stationType
+          ),
+
+          severity: AlertSeverity.WARNING,
+
+          category: AlertCategory.STATION,
+
+          title: "Error de consulta",
+
+          description:
+            `No fue posible obtener información de la ` +
+            `${stationName} debido a un error de consulta. ` +
+            `El análisis se encuentra limitado y no es ` +
+            `posible determinar sus condiciones actuales.`,
+
+          // No se dispone de mediciones
+          // que puedan utilizarse como evidencia.
+          evidence: [],
+
+          recommendationIds: [
+            "REC-MONITORING-001"
+          ],
+
+          evaluatedAt: context.evaluatedAt
+        })
+      );
+    }
+
+    return alerts;
+  }
+});
+
 
 // =============================================
 // CATÁLOGO DE REGLAS TÉCNICAS
@@ -547,11 +657,8 @@ export const stationRules = Object.freeze([
   invalidMeasurementsRule,
   missingMeasurementsRule,
   temporalIncompatibilityRule,
-  unavailableReferencesRule
-
-  // RULE-STATION-007:
-  // Pendiente de información de errores
-  // proporcionada por la capa de servicios.
+  unavailableReferencesRule,
+  stationQueryErrorRule
 ]);
 
 // =============================================
