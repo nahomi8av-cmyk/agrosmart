@@ -112,7 +112,18 @@ test("Construye todos los componentes de suelo", async () => {
 
     "dashboardService",
     "dashboardController",
-    "dashboardRoutes"
+    "dashboardRoutes",
+
+    "alertsService",
+"analysisController",
+"alertsController",
+"analysisRoutes",
+"alertsRoutes",
+"geminiProvider",
+"chatService",
+"chatController",
+"chatRateLimit",
+"chatRoutes"
   ].sort()
 );
 

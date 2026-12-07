@@ -62,6 +62,46 @@ import {
   createDashboardRoutes
 } from "../routes/dashboard.routes.js";
 
+import {
+  createAlertsService
+} from "../services/alerts.service.js";
+
+import {
+  createAnalysisController
+} from "../controllers/analysis.controller.js";
+
+import {
+  createAlertsController
+} from "../controllers/alerts.controller.js";
+
+import {
+  createAnalysisRoutes
+} from "../routes/analysis.routes.js";
+
+import {
+  createAlertsRoutes
+} from "../routes/alerts.routes.js";
+
+import {
+  createGeminiProvider
+} from "../intelligence/chat/providers/gemini.provider.js";
+
+import {
+  createChatService
+} from "../services/chat.service.js";
+
+import {
+  createChatController
+} from "../controllers/chat.controller.js";
+
+import {
+  createChatRoutes
+} from "../routes/chat.routes.js";
+
+import {
+  createChatRateLimitMiddleware
+} from "../middlewares/chat-rate-limit.middleware.js";
+
 // ========================================
 // INICIALIZACIÓN DE DEPENDENCIAS
 // ========================================
@@ -162,6 +202,69 @@ const dashboardRoutes =
   });
 
   // ========================================
+// MÓDULO DE ANÁLISIS Y ALERTAS
+// ========================================
+
+const alertsService = createAlertsService({
+  dashboardService
+});
+
+const analysisController = createAnalysisController({
+  dashboardService
+});
+
+const alertsController = createAlertsController({
+  alertsService
+});
+
+const analysisRoutes = createAnalysisRoutes({
+  analysisController
+});
+
+const alertsRoutes = createAlertsRoutes({
+  alertsController
+});
+
+// ========================================
+// MÓDULO DEL CHATBOT
+// ========================================
+
+const geminiProvider = createGeminiProvider({
+  enabled: config.ai?.enabled ?? false,
+  apiKey: config.ai?.apiKey ?? "",
+  model: config.ai?.model ?? "",
+  timeoutMs: config.ai?.timeoutMs ?? 15000
+});
+
+const chatService = createChatService({
+  dashboardService,
+  soilService,
+  weatherService,
+  geminiProvider
+});
+
+const chatController = createChatController({
+  chatService
+});
+
+const chatRateLimit =
+  createChatRateLimitMiddleware({
+    clientRequestsPerMinute:
+      config.ai?.chatClientRequestsPerMinute ?? 5,
+
+    globalRequestsPerMinute:
+      config.ai?.chatGlobalRequestsPerMinute ?? 10,
+
+    globalRequestsPerDay:
+      config.ai?.chatGlobalRequestsPerDay ?? 100
+  });
+
+const chatRoutes = createChatRoutes({
+  chatController,
+  chatRateLimit
+});
+
+  // ========================================
 // DEPENDENCIAS DISPONIBLES
 // ========================================
 
@@ -182,6 +285,18 @@ return Object.freeze({
 
   dashboardService,
   dashboardController,
-  dashboardRoutes
+  dashboardRoutes,
+
+  alertsService,
+analysisController,
+alertsController,
+analysisRoutes,
+alertsRoutes,
+
+geminiProvider,
+chatService,
+chatController,
+chatRateLimit,
+chatRoutes
 });
 }
