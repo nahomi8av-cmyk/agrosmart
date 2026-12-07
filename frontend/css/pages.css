@@ -1979,3 +1979,72 @@
     justify-content: center;
   }
 }
+
+/* ========================================
+   MONITOREO DE ESTACIONES - AGR-013
+   ======================================== */
+
+.monitoring-notice {
+  display: flex;
+  align-items: flex-start;
+
+  gap: var(--space-3);
+  padding: var(--space-4);
+
+  color: #475569;
+  background: #f8fafc;
+
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-md);
+
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.monitoring-notice > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.monitoring-notice p {
+  margin-top: var(--space-1);
+}
+
+.monitoring-notice--warning {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.monitoring-context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.monitoring-context > p {
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  font-size: var(--font-size-sm);
+}
+
+#monitoring-content .metric-card-value,
+#monitoring-content .metric-card-details {
+  overflow-wrap: anywhere;
+}
+
+#monitoring-content .station-alert-heading {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  #monitoring-refresh-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #monitoring-content .station-overview-header {
+    flex-wrap: wrap;
+  }
+}

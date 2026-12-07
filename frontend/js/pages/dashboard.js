@@ -350,7 +350,7 @@ function renderMeasurements(
 // ACUMULADOS DE PRECIPITACIÓN
 // ========================================
 
-function renderRainfall(snapshot) {
+export function renderRainfall(snapshot) {
   const reading = snapshot.reading;
 
   const metadata = reading?.metadata;

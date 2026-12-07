@@ -26,11 +26,13 @@ import {
 } from "./pages/dashboard.js";
 
 import {
-  renderSoil
+  renderSoil,
+  mountSoil
 } from "./pages/soil.js";
 
 import {
-  renderWeather
+  renderWeather,
+  mountWeather
 } from "./pages/weather.js";
 
 import {
@@ -159,14 +161,16 @@ function registerPages() {
 );
 
   registerRoute(
-    "/soil",
-    renderSoil
-  );
+  "/soil",
+  renderSoil,
+  mountSoil
+);
 
-  registerRoute(
-    "/weather",
-    renderWeather
-  );
+registerRoute(
+  "/weather",
+  renderWeather,
+  mountWeather
+);
 
   registerRoute(
   "/history",

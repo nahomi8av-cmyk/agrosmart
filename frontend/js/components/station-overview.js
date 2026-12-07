@@ -1,7 +1,11 @@
 import {
-  escapeHtml,
-  formatDateTime
+  escapeHtml
 } from "../core/utils.js";
+
+import {
+  formatDateTime,
+  formatAge
+} from "../core/formatters.js";
 
 import {
   renderStatusBadge
@@ -38,7 +42,7 @@ export function renderStationOverview({
       tone: "primary"
     },
     {
-      label: "Mediciones válidas",
+      label: "Mediciones utilizables",
       value: `${validCount}/${measurements.length}`,
       icon: "circle-check",
       tone: "success"
@@ -80,15 +84,30 @@ export function renderStationOverview({
             </p>
 
             <p class="station-overview-time">
+            <p class="card-description">
+  ${escapeHtml(formatAge(station.ageSeconds))}
+</p>
               <i data-lucide="clock" aria-hidden="true"></i>
 
               Última lectura:
-              ${escapeHtml(formatDateTime(station.measuredAt))}
+              ${escapeHtml(
+  formatDateTime(station.measuredAt, {
+    estimated: station.estimated === true
+  })
+)}
             </p>
           </div>
         </div>
 
-        ${renderStatusBadge(station.status)}
+        ${renderStatusBadge(
+  station.status,
+  {
+    available: "Disponible",
+    stale: "Desactualizada",
+    unavailable: "Sin datos",
+    error: "Error de consulta"
+  }[station.status]
+)}
 
       </div>
 
