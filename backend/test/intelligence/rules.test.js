@@ -648,7 +648,7 @@ for (const item of stationCases) {
 // 3 PRUEBAS
 // =============================================
 
-test("Las veintiocho reglas tienen identificadores únicos, recomendaciones registradas y no generan alertas en condiciones normales", () => {
+test("Las veintinueve reglas tienen identificadores únicos, recomendaciones registradas y no generan alertas en condiciones normales", () => {
   const rules = [
     ...soilRules,
     ...weatherRules,
@@ -657,18 +657,18 @@ test("Las veintiocho reglas tienen identificadores únicos, recomendaciones regi
   ];
 
   assert.equal(soilRules.length, 10);
-  assert.equal(weatherRules.length, 6);
-  assert.equal(stationRules.length, 6);
-  assert.equal(combinedRules.length, 6);
+assert.equal(weatherRules.length, 6);
+assert.equal(stationRules.length, 7);
+assert.equal(combinedRules.length, 6);
 
-  assert.equal(rules.length, 28);
+assert.equal(rules.length, 29);
 
-  assert.equal(
-    new Set(
-      rules.map((rule) => rule.id)
-    ).size,
-    28
-  );
+assert.equal(
+  new Set(
+    rules.map((rule) => rule.id)
+  ).size,
+  29
+);
 
   const usedRecommendationIds = new Set();
 

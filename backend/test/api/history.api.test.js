@@ -2682,7 +2682,7 @@ for (const station of STATIONS) {
   }
 }
 
-test("El endpoint de dashboard permanece fuera del alcance de AGR-007", async (t) => {
+test("El dashboard devuelve HTTP 404 cuando su router no está registrado", async (t) => {
   const { baseUrl } =
     await startTestServer(t);
 

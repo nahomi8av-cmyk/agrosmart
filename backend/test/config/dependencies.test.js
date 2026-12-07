@@ -18,6 +18,7 @@ function createConfig(overrides = {}) {
     dataSource: "mock",
     soilMaxAgeSeconds: 600,
     weatherMaxAgeSeconds: 600,
+    maxStationTimeSkewSeconds: 300,
     ...overrides
   };
 }
@@ -93,6 +94,7 @@ test("Construye todos los componentes de suelo", async () => {
 
   assert.deepEqual(
   Object.keys(dependencies).sort(),
+
   [
     "provider",
 
@@ -104,7 +106,13 @@ test("Construye todos los componentes de suelo", async () => {
     "weatherRepository",
     "weatherService",
     "weatherController",
-    "weatherRoutes"
+    "weatherRoutes",
+
+    "analysisService",
+
+    "dashboardService",
+    "dashboardController",
+    "dashboardRoutes"
   ].sort()
 );
 
@@ -1300,3 +1308,588 @@ test("Consultar el historial no recupera la última medición", async () => {
     )
   );
 });
+
+// ========================================
+// DEPENDENCIAS DEL DASHBOARD - AGR-008
+// ========================================
+
+// ========================================
+// 1. INTERFACES Y FUENTE DE DATOS
+// ========================================
+
+for (const source of [
+  "mock",
+  "supabase"
+]) {
+  test(`${source}: construye los componentes del dashboard`, async () => {
+    const { provider, calls } =
+      createTestProvider({ source });
+
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: source
+        }),
+
+        providerFactory:
+          async () => provider
+      });
+
+    assert.equal(
+      typeof dependencies.analysisService.analyze,
+      "function"
+    );
+
+    assert.equal(
+      typeof dependencies.dashboardService.getDashboard,
+      "function"
+    );
+
+    assert.equal(
+      typeof dependencies.dashboardController.getDashboard,
+      "function"
+    );
+
+    assert.equal(
+      typeof dependencies.dashboardRoutes,
+      "function"
+    );
+
+    assert.equal(
+      dependencies.analysisService.source,
+      source
+    );
+
+    assert.equal(
+      dependencies.dashboardService.source,
+      source
+    );
+
+    assert.ok(
+      Object.isFrozen(
+        dependencies.analysisService
+      )
+    );
+
+    assert.ok(
+      Object.isFrozen(
+        dependencies.dashboardService
+      )
+    );
+
+    // No realizar consultas al inicializar.
+    assert.equal(calls.length, 0);
+  });
+}
+
+// ========================================
+// 2. REUTILIZACIÓN DEL PROVEEDOR
+// ========================================
+
+test("El dashboard reutiliza una única instancia del proveedor", async () => {
+  let factoryCalls = 0;
+
+  const { provider, calls } =
+    createTestProvider();
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory: async () => {
+        factoryCalls++;
+        return provider;
+      }
+    });
+
+  assert.strictEqual(
+    dependencies.provider,
+    provider
+  );
+
+  await dependencies.dashboardService
+    .getDashboard();
+
+  await dependencies.dashboardService
+    .getDashboard();
+
+  assert.equal(factoryCalls, 1);
+
+  assert.deepEqual(calls, [
+    {
+      method: "getLatest",
+      stationType: "soil"
+    },
+    {
+      method: "getLatest",
+      stationType: "weather"
+    },
+    {
+      method: "getLatest",
+      stationType: "soil"
+    },
+    {
+      method: "getLatest",
+      stationType: "weather"
+    }
+  ]);
+});
+
+// ========================================
+// 3. DASHBOARD SIN REGISTROS
+// ========================================
+
+for (const source of [
+  "mock",
+  "supabase"
+]) {
+  test(`${source}: integra el dashboard sin registros`, async () => {
+    const { provider, calls } =
+      createTestProvider({
+        source,
+        latest: null
+      });
+
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: source
+        }),
+
+        providerFactory:
+          async () => provider
+      });
+
+    const result =
+      await dependencies.dashboardService
+        .getDashboard();
+
+    assert.equal(result.meta.source, source);
+
+    assert.equal(
+      result.data.soil.reading,
+      null
+    );
+
+    assert.equal(
+      result.data.weather.reading,
+      null
+    );
+
+    assert.equal(
+      result.data.soil.availability.status,
+      "unavailable"
+    );
+
+    assert.equal(
+      result.data.weather.availability.status,
+      "unavailable"
+    );
+
+    assert.equal(
+      result.data.analysis.dataStatus,
+      "unavailable"
+    );
+
+    assert.equal(
+      result.data.analysis.overallStatus,
+      "insufficient_data"
+    );
+
+    assert.equal(
+      result.data.analysis.referenceMode,
+
+      source === "mock"
+        ? "demo"
+        : "unavailable"
+    );
+
+    assert.deepEqual(calls, [
+      {
+        method: "getLatest",
+        stationType: "soil"
+      },
+      {
+        method: "getLatest",
+        stationType: "weather"
+      }
+    ]);
+  });
+}
+
+// ========================================
+// 4. INTEGRACIÓN CON MOCK REAL
+// ========================================
+
+test("Integra el dashboard con las mediciones mock reales", async () => {
+  const dependencies =
+    await createDependencies({
+      config: createConfig()
+    });
+
+  const result =
+    await dependencies.dashboardService
+      .getDashboard();
+
+  const {
+    soil,
+    weather,
+    analysis
+  } = result.data;
+
+  assert.equal(
+    result.meta.source,
+    "mock"
+  );
+
+  assert.ok(soil.reading);
+  assert.ok(weather.reading);
+
+  assert.equal(
+    soil.reading.stationId,
+    "soil-01"
+  );
+
+  assert.equal(
+    weather.reading.stationId,
+    "weather-01"
+  );
+
+  assert.equal(
+    soil.availability.status,
+    "available"
+  );
+
+  assert.equal(
+    weather.availability.status,
+    "available"
+  );
+
+  assert.equal(
+    analysis.referenceMode,
+    "demo"
+  );
+
+  assert.equal(
+    analysis.assessments.length,
+    13
+  );
+
+  assert.equal(
+    soil.availability.checkedAt,
+    analysis.evaluatedAt
+  );
+
+  assert.equal(
+    weather.availability.checkedAt,
+    analysis.evaluatedAt
+  );
+
+  assert.ok(
+    Date.parse(result.meta.generatedAt) >=
+    Date.parse(analysis.evaluatedAt)
+  );
+
+  const expectedAnalysis =
+    dependencies.analysisService.analyze({
+      soil,
+      weather,
+      evaluatedAt: analysis.evaluatedAt
+    });
+
+  assert.deepEqual(
+    analysis,
+    expectedAnalysis
+  );
+});
+
+// ========================================
+// 5. FALLLOS INDEPENDIENTES
+// ========================================
+
+for (const failedStation of [
+  "soil",
+  "weather"
+]) {
+  test(`El dashboard conserva información ante fallo de ${failedStation}`, async () => {
+    const calls = [];
+
+    const otherStation =
+      failedStation === "soil"
+        ? "weather"
+        : "soil";
+
+    const createdAt = new Date(
+      Date.now() - 60000
+    ).toISOString();
+
+    const provider = {
+      source: "supabase",
+
+      async getLatest(stationType) {
+        calls.push({
+          method: "getLatest",
+          stationType
+        });
+
+        if (stationType === failedStation) {
+          throw new ProviderError(
+            "CONNECTION_ERROR",
+            "Error de conexión simulado.",
+
+            {
+              source: "supabase",
+              stationType
+            }
+          );
+        }
+
+        if (stationType === "soil") {
+          return createRawReading({
+            created_at: createdAt
+          });
+        }
+
+        return {
+          id: 100,
+          created_at: createdAt,
+          temperatura: 24,
+          humedad: 60,
+          wind_speed: 10,
+          wind_direction: 180,
+          rainfall: 2,
+          rainfall_last_hour: 5,
+          rainfall_last_day: 10,
+          luminosidad: 1000
+        };
+      },
+
+      async getHistory() {
+        assert.fail(
+          "El dashboard no debe consultar historiales."
+        );
+      },
+
+      async getHistoryPage() {
+        assert.fail(
+          "El dashboard no debe consultar historiales paginados."
+        );
+      }
+    };
+
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: "supabase"
+        }),
+
+        providerFactory:
+          async () => provider
+      });
+
+    const result =
+      await dependencies.dashboardService
+        .getDashboard();
+
+    assert.equal(
+      result.data[failedStation].reading,
+      null
+    );
+
+    assert.equal(
+      result.data[failedStation]
+        .availability.status,
+
+      "error"
+    );
+
+    assert.ok(
+      result.data[otherStation].reading
+    );
+
+    assert.equal(
+      result.data[otherStation]
+        .availability.status,
+
+      "available"
+    );
+
+    assert.equal(
+      result.data.analysis.dataStatus,
+      "partial"
+    );
+
+    assert.equal(
+      result.data.analysis.referenceMode,
+      "unavailable"
+    );
+
+    assert.ok(
+      result.data.analysis.alerts.some(
+        (alert) =>
+          alert.ruleId ===
+            "RULE-STATION-007" &&
+
+          alert.id.includes(
+            `${failedStation}-01`
+          )
+      )
+    );
+
+    assert.deepEqual(calls, [
+      {
+        method: "getLatest",
+        stationType: "soil"
+      },
+      {
+        method: "getLatest",
+        stationType: "weather"
+      }
+    ]);
+  });
+}
+
+// ========================================
+// 6. FALLO DE AMBAS ESTACIONES
+// ========================================
+
+test("El dashboard informa un fallo de ambas estaciones", async () => {
+  const calls = [];
+
+  const provider = {
+    source: "supabase",
+
+    async getLatest(stationType) {
+      calls.push(stationType);
+
+      throw new ProviderError(
+        "CONNECTION_ERROR",
+        "Error simulado.",
+
+        {
+          source: "supabase",
+          stationType
+        }
+      );
+    },
+
+    async getHistory() {
+      assert.fail(
+        "No debe consultar historiales."
+      );
+    }
+  };
+
+  const dependencies =
+    await createDependencies({
+      config: createConfig({
+        dataSource: "supabase"
+      }),
+
+      providerFactory:
+        async () => provider
+    });
+
+  await assert.rejects(
+    () => dependencies.dashboardService
+      .getDashboard(),
+
+    {
+      name: "ProviderError",
+      code: "CONNECTION_ERROR",
+      source: "supabase"
+    }
+  );
+
+  assert.deepEqual(
+    calls,
+    ["soil", "weather"]
+  );
+});
+
+// ========================================
+// 7. CONFIGURACIÓN DE ANTIGÜEDAD
+// ========================================
+
+for (const [
+  soilMaxAgeSeconds,
+  weatherMaxAgeSeconds
+] of [
+  [120, 900],
+  [900, 120],
+  [300, 600]
+]) {
+  test(`Dashboard: límites ${soilMaxAgeSeconds}/${weatherMaxAgeSeconds}`, async () => {
+    const { provider } =
+      createTestProvider();
+
+    const dependencies =
+      await createDependencies({
+        config: createConfig({
+          dataSource: "supabase",
+          soilMaxAgeSeconds,
+          weatherMaxAgeSeconds
+        }),
+
+        providerFactory:
+          async () => provider
+      });
+
+    const result =
+      await dependencies.dashboardService
+        .getDashboard();
+
+    assert.equal(
+      result.data.soil.availability.maxAgeSeconds,
+      soilMaxAgeSeconds
+    );
+
+    assert.equal(
+      result.data.weather.availability.maxAgeSeconds,
+      weatherMaxAgeSeconds
+    );
+  });
+}
+
+// ========================================
+// 8. CONFIGURACIÓN TEMPORAL INCORRECTA
+// ========================================
+
+for (const value of [
+  0,
+  -1,
+  2.5,
+  "300",
+  null,
+  NaN,
+  Infinity
+]) {
+  test(`Rechaza desfase temporal inválido: ${String(value)}`, async () => {
+    const { provider, calls } =
+      createTestProvider();
+
+    await assert.rejects(
+      () => createDependencies({
+        config: createConfig({
+          dataSource: "supabase",
+
+          maxStationTimeSkewSeconds: value
+        }),
+
+        providerFactory:
+          async () => provider
+      }),
+
+      {
+        name: "TypeError",
+
+        message:
+          "El parámetro maxStationTimeSkewSeconds no es válido."
+      }
+    );
+
+    assert.equal(calls.length, 0);
+  });
+}

@@ -37,6 +37,10 @@ import {
   consolidateRecommendations
 } from "./consolidation.js";
 
+import {
+  STATION_AVAILABILITY
+} from "../utils/station-availability.js";
+
 // =============================================
 // ESTADOS GENERALES DEL ANÁLISIS
 // =============================================
@@ -130,6 +134,66 @@ function validateAnalysisOptions({
     throw new Error(
       "El desfase máximo entre estaciones no es válido."
     );
+  }
+}
+
+// =============================================
+// VALIDACIÓN DE ESTADOS DE ESTACIONES
+// =============================================
+
+function validateStationStatuses(
+  stationStatuses,
+  readings
+) {
+  if (
+    stationStatuses === null ||
+    typeof stationStatuses !== "object" ||
+    Array.isArray(stationStatuses)
+  ) {
+    throw new TypeError(
+      "Los estados de las estaciones no son válidos."
+    );
+  }
+
+  const allowedStations = [
+    "soil",
+    "weather"
+  ];
+
+  const allowedStatuses = Object.values(
+    STATION_AVAILABILITY
+  );
+
+  for (const [
+    stationType,
+    status
+  ] of Object.entries(stationStatuses)) {
+    if (!allowedStations.includes(stationType)) {
+      throw new TypeError(
+        "El tipo de estación no es válido."
+      );
+    }
+
+    if (!allowedStatuses.includes(status)) {
+      throw new TypeError(
+        "El estado de disponibilidad no es válido."
+      );
+    }
+
+    const hasReading =
+      readings[stationType] !== null &&
+      readings[stationType] !== undefined;
+
+    const requiresReading =
+      status === STATION_AVAILABILITY.AVAILABLE ||
+      status === STATION_AVAILABILITY.STALE;
+
+    if (requiresReading !== hasReading) {
+      throw new TypeError(
+        "El estado de disponibilidad no coincide " +
+        "con la medición de la estación."
+      );
+    }
   }
 }
 
@@ -315,7 +379,10 @@ export function buildRecommendations(alerts) {
 // DESCRIPCIÓN DE COMPATIBILIDAD
 // =============================================
 
-function describeCompatibility(compatibility) {
+function describeCompatibility(
+  compatibility,
+  stationStatuses = {}
+) {
   if (compatibility.canCombine) {
     return (
       "Los registros de ambas estaciones cumplen " +
@@ -328,16 +395,22 @@ function describeCompatibility(compatibility) {
   for (const reason of compatibility.reasons) {
     switch (reason) {
       case CompatibilityReason.SOIL_UNAVAILABLE:
-        reasons.push(
-          "ausencia de registros de suelo"
-        );
-        break;
+  reasons.push(
+    stationStatuses.soil ===
+      STATION_AVAILABILITY.ERROR
+      ? "error de consulta de suelo"
+      : "ausencia de registros de suelo"
+  );
+  break;
 
-      case CompatibilityReason.WEATHER_UNAVAILABLE:
-        reasons.push(
-          "ausencia de registros meteorológicos"
-        );
-        break;
+case CompatibilityReason.WEATHER_UNAVAILABLE:
+  reasons.push(
+    stationStatuses.weather ===
+      STATION_AVAILABILITY.ERROR
+      ? "error de consulta meteorológica"
+      : "ausencia de registros meteorológicos"
+  );
+  break;
 
       case CompatibilityReason.SOIL_INVALID_TIMESTAMP:
         reasons.push(
@@ -407,7 +480,8 @@ function createSummary({
   assessments,
   alerts,
   recommendations,
-  compatibility
+  compatibility,
+  stationStatuses = {}
 }) {
   const messages = [];
 
@@ -471,8 +545,11 @@ function createSummary({
 
   // Incorporar las limitaciones de compatibilidad.
   messages.push(
-    describeCompatibility(compatibility)
-  );
+  describeCompatibility(
+    compatibility,
+    stationStatuses
+  )
+);
 
   const criticalCount = assessments.filter(
     (assessment) =>
@@ -515,7 +592,8 @@ export function analyzeMeasurements({
   plantConfig,
   soilMaxAgeSeconds = 600,
   weatherMaxAgeSeconds = 600,
-  maxStationTimeSkewSeconds = 300
+  maxStationTimeSkewSeconds = 300,
+  stationStatuses = {}
 }) {
   validateAnalysisOptions({
     evaluatedAt,
@@ -534,6 +612,11 @@ export function analyzeMeasurements({
     soil,
     weather
   };
+
+  validateStationStatuses(
+  stationStatuses,
+  readings
+);
 
   const referenceMode = resolveReferenceMode(
     readings,
@@ -591,12 +674,17 @@ export function analyzeMeasurements({
   // ===========================================
 
   const context = {
-    assessments,
-    readings,
-    plantConfig: effectivePlantConfig,
-    compatibility,
-    evaluatedAt: analysisDate
-  };
+  assessments,
+  readings,
+
+  stationStatuses: {
+    ...stationStatuses
+  },
+
+  plantConfig: effectivePlantConfig,
+  compatibility,
+  evaluatedAt: analysisDate
+};
 
   // ===========================================
   // 4. EVALUAR LAS 28 REGLAS DE PRODUCCIÓN
@@ -661,14 +749,15 @@ export function analyzeMeasurements({
   // ===========================================
 
   const summary = createSummary({
-    overallStatus,
-    dataStatus,
-    referenceMode,
-    assessments,
-    alerts,
-    recommendations,
-    compatibility
-  });
+  overallStatus,
+  dataStatus,
+  referenceMode,
+  assessments,
+  alerts,
+  recommendations,
+  compatibility,
+  stationStatuses
+});
 
   // ===========================================
   // 10. DEVOLVER EL RESULTADO DEL ANÁLISIS

@@ -43,6 +43,26 @@ import {
 } from "../routes/weather.routes.js";
 
 // ========================================
+// COMPONENTES DE ANÁLISIS Y DASHBOARD
+// ========================================
+
+import {
+  createAnalysisService
+} from "../services/analysis.service.js";
+
+import {
+  createDashboardService
+} from "../services/dashboard.service.js";
+
+import {
+  createDashboardController
+} from "../controllers/dashboard.controller.js";
+
+import {
+  createDashboardRoutes
+} from "../routes/dashboard.routes.js";
+
+// ========================================
 // INICIALIZACIÓN DE DEPENDENCIAS
 // ========================================
 
@@ -99,20 +119,69 @@ export async function createDependencies({
   });
 
   // ========================================
-  // DEPENDENCIAS DISPONIBLES
-  // ========================================
+// MÓDULO DE ANÁLISIS INTELIGENTE
+// ========================================
 
-  return Object.freeze({
-    provider,
+const analysisService = createAnalysisService({
+  source: provider.source,
 
-    soilRepository,
-    soilService,
-    soilController,
-    soilRoutes,
+  soilMaxAgeSeconds:
+    config.soilMaxAgeSeconds,
 
-    weatherRepository,
-    weatherService,
-    weatherController,
-    weatherRoutes
+  weatherMaxAgeSeconds:
+    config.weatherMaxAgeSeconds,
+
+  maxStationTimeSkewSeconds:
+    config.maxStationTimeSkewSeconds
+});
+
+// ========================================
+// MÓDULO DEL DASHBOARD
+// ========================================
+
+const dashboardService = createDashboardService({
+  soilService,
+  weatherService,
+  analysisService,
+
+  soilMaxAgeSeconds:
+    config.soilMaxAgeSeconds,
+
+  weatherMaxAgeSeconds:
+    config.weatherMaxAgeSeconds
+});
+
+const dashboardController =
+  createDashboardController({
+    dashboardService
   });
+
+const dashboardRoutes =
+  createDashboardRoutes({
+    dashboardController
+  });
+
+  // ========================================
+// DEPENDENCIAS DISPONIBLES
+// ========================================
+
+return Object.freeze({
+  provider,
+
+  soilRepository,
+  soilService,
+  soilController,
+  soilRoutes,
+
+  weatherRepository,
+  weatherService,
+  weatherController,
+  weatherRoutes,
+
+  analysisService,
+
+  dashboardService,
+  dashboardController,
+  dashboardRoutes
+});
 }

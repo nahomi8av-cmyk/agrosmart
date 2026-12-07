@@ -19,7 +19,8 @@ const frontendPath = path.resolve(
 
 export function createApp({
   soilRoutes = null,
-  weatherRoutes = null
+  weatherRoutes = null,
+  dashboardRoutes = null
 } = {}) {
   const app = express();
 
@@ -30,18 +31,25 @@ export function createApp({
   app.use(express.json({ limit: "32kb" }));
 
   // ========================================
-  // RUTAS DE LA API REST
-  // ========================================
+// RUTAS DE LA API REST
+// ========================================
 
-  app.use("/api/v1", healthRoutes);
+app.use("/api/v1", healthRoutes);
 
-  // Rutas de la estación de suelo.
-  if (soilRoutes !== null) {
-    app.use("/api/v1", soilRoutes);
-  }
-  if (weatherRoutes !== null) {
-    app.use("/api/v1", weatherRoutes);
-  }
+// Rutas de la estación de suelo.
+if (soilRoutes !== null) {
+  app.use("/api/v1", soilRoutes);
+}
+
+// Rutas de la estación meteorológica.
+if (weatherRoutes !== null) {
+  app.use("/api/v1", weatherRoutes);
+}
+
+// Rutas del dashboard general.
+if (dashboardRoutes !== null) {
+  app.use("/api/v1", dashboardRoutes);
+}
 
   // Manejo de rutas inexistentes de la API.
   app.use("/api", (req, res) => {
