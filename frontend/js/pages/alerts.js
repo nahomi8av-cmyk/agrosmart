@@ -3,14 +3,6 @@ import {
 } from "../components/page-shell.js";
 
 import {
-  renderStatusBadge
-} from "../components/status-badge.js";
-
-import {
-  renderEmptyState
-} from "../components/empty-state.js";
-
-import {
   renderAlertCard
 } from "../components/alert-card.js";
 
@@ -20,67 +12,74 @@ import {
 
 import {
   escapeHtml,
-  formatDateTime,
   initializeIcons
 } from "../core/utils.js";
 
 import {
-  DEMO_ALERTS,
-  DEMO_RECOMMENDATIONS,
-  DEMO_ANALYSIS,
-  DEMO_EVALUATED_AT
-} from "../core/demo-data.js";
+  formatDateTime,
+  formatNumber
+} from "../core/formatters.js";
+
+import {
+  getUniqueRecommendations
+} from "../core/alert-data.js";
+
+import {
+  getAlerts
+} from "../core/api.js";
+
+import {
+  createPolling
+} from "../core/polling.js";
 
 // ========================================
-// RESUMEN DE ALERTAS
+// CONTADORES
 // ========================================
 
-function renderSummary() {
-  const criticalCount = DEMO_ALERTS.filter(
-    (alert) => alert.severity === "critical"
-  ).length;
-
-  const warningCount = DEMO_ALERTS.filter(
-    (alert) => alert.severity === "warning"
-  ).length;
-
+export function renderAlertsSummary(summary) {
   const statistics = [
     {
-      label: "Alertas activas",
-      value: DEMO_ALERTS.length,
+      label: "Total de alertas",
+      value: summary.total,
       icon: "bell",
       tone: "primary"
     },
+
     {
-      label: "Condiciones críticas",
-      value: criticalCount,
+      label: "Críticas",
+      value: summary.critical,
       icon: "circle-alert",
       tone: "critical"
     },
+
     {
       label: "Advertencias",
-      value: warningCount,
+      value: summary.warning,
       icon: "triangle-alert",
       tone: "warning"
     },
+
     {
-      label: "Recomendaciones",
-      value: DEMO_RECOMMENDATIONS.length,
-      icon: "list-checks",
-      tone: "success"
+      label: "Informativas",
+      value: summary.info,
+      icon: "info",
+      tone: "info"
     }
   ];
 
   return `
     <section
-      class="history-stat-grid"
-      aria-label="Resumen de alertas"
+      class="history-stat-grid alerts-summary-grid"
+      aria-label="Resumen de alertas filtradas"
     >
       ${statistics.map((item) => `
         <article class="card history-stat-card">
 
           <div class="history-stat-header">
-            <span>${escapeHtml(item.label)}</span>
+
+            <span>
+              ${escapeHtml(item.label)}
+            </span>
 
             <div class="history-stat-icon history-stat-icon--${item.tone}">
               <i
@@ -88,13 +87,20 @@ function renderSummary() {
                 aria-hidden="true"
               ></i>
             </div>
+
           </div>
 
           <div class="history-stat-reading">
             <strong class="tabular-numbers">
-              ${item.value}
+              ${escapeHtml(
+                formatNumber(item.value)
+              )}
             </strong>
           </div>
+
+          <p>
+            Según los filtros aplicados
+          </p>
 
         </article>
       `).join("")}
@@ -103,50 +109,7 @@ function renderSummary() {
 }
 
 // ========================================
-// EVALUACIÓN GENERAL
-// ========================================
-
-function renderAnalysisOverview() {
-  return `
-    <section class="dashboard-overview">
-
-      <div class="overview-main">
-
-        <div class="overview-icon">
-          <i
-            data-lucide="brain-circuit"
-            aria-hidden="true"
-          ></i>
-        </div>
-
-        <div>
-          <p class="overview-eyebrow">
-            Evaluación del sistema experto
-          </p>
-
-          <h2 class="overview-title">
-            Requiere atención
-          </h2>
-
-          <p class="overview-description">
-            ${escapeHtml(DEMO_ANALYSIS.summary)}
-          </p>
-
-          <div class="overview-badges">
-            ${renderStatusBadge(DEMO_ANALYSIS.overallStatus)}
-            ${renderStatusBadge(DEMO_ANALYSIS.dataStatus)}
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-  `;
-}
-
-// ========================================
-// FILTROS DE ALERTAS
+// FILTROS
 // ========================================
 
 function renderAlertFilters() {
@@ -170,41 +133,74 @@ function renderAlertFilters() {
             </h2>
 
             <p class="card-description">
-              Consulta las condiciones según su severidad y origen.
+              Consulta las condiciones según
+              su importancia y categoría.
             </p>
           </div>
 
         </div>
-
       </div>
 
       <div class="alert-filter-grid">
 
         <div class="form-field">
+
           <label for="alert-severity-filter">
-            Severidad
+            Importancia
           </label>
 
           <select id="alert-severity-filter">
-            <option value="all">Todas las severidades</option>
-            <option value="critical">Críticas</option>
-            <option value="warning">Advertencias</option>
-            <option value="info">Informativas</option>
+
+            <option value="all">
+              Todas
+            </option>
+
+            <option value="critical">
+              Críticas
+            </option>
+
+            <option value="warning">
+              Advertencias
+            </option>
+
+            <option value="info">
+              Informativas
+            </option>
+
           </select>
+
         </div>
 
         <div class="form-field">
+
           <label for="alert-category-filter">
-            Origen de la alerta
+            Categoría
           </label>
 
           <select id="alert-category-filter">
-            <option value="all">Todos los orígenes</option>
-            <option value="soil">Estación de suelo</option>
-            <option value="weather">Estación meteorológica</option>
-            <option value="combined">Análisis combinado</option>
-            <option value="station">Estado de las estaciones</option>
+
+            <option value="all">
+              Todas
+            </option>
+
+            <option value="soil">
+              Suelo
+            </option>
+
+            <option value="weather">
+              Meteorología
+            </option>
+
+            <option value="combined">
+              Condiciones combinadas
+            </option>
+
+            <option value="station">
+              Estaciones
+            </option>
+
           </select>
+
         </div>
 
         <button
@@ -227,88 +223,304 @@ function renderAlertFilters() {
 }
 
 // ========================================
-// LISTADO DE ALERTAS
+// AVISO DE INFORMACIÓN SIMULADA
 // ========================================
 
-function renderAlertSection() {
+function renderSourceNotice(meta) {
+  if (meta.source !== "mock") {
+    return "";
+  }
+
   return `
-    <section>
+    <div class="dashboard-demo-notice">
 
-      <div class="section-heading">
+      <i
+        data-lucide="info"
+        aria-hidden="true"
+      ></i>
 
-        <div>
-          <h2>Alertas detectadas</h2>
+      <div>
 
-          <p class="card-description">
-            Condiciones identificadas mediante las reglas del sistema experto.
-          </p>
-        </div>
+        <strong>Datos simulados</strong>
 
-        <span
-          id="alert-result-count"
-          class="record-count"
-          role="status"
-        >
-          ${DEMO_ALERTS.length} alertas
-        </span>
+        <p>
+          Las alertas se generan a partir de
+          mediciones simuladas. Las referencias
+          de demostración no constituyen rangos
+          agronómicos validados.
+        </p>
 
       </div>
 
-      <div
-        id="expert-alert-list"
-        class="expert-alert-list"
-      >
-        ${DEMO_ALERTS.map(renderAlertCard).join("")}
-      </div>
-
-    </section>
+    </div>
   `;
 }
 
 // ========================================
-// RECOMENDACIONES
+// INFORMACIÓN INSUFICIENTE
 // ========================================
 
-function renderRecommendations() {
-  const priorityOrder = {
-    high: 0,
-    medium: 1,
-    low: 2
-  };
+function renderInformationNotice(alerts) {
+  const hasTechnicalAlerts =
+    alerts.some(
+      (alert) =>
+        alert.category === "station"
+    );
 
-  const sorted = [...DEMO_RECOMMENDATIONS].sort(
-    (a, b) =>
-      (priorityOrder[a.priority] ?? 99) -
-      (priorityOrder[b.priority] ?? 99)
-  );
+  if (!hasTechnicalAlerts) {
+    return "";
+  }
 
   return `
-    <section>
+    <div class="monitoring-notice">
+
+      <i
+        data-lucide="info"
+        aria-hidden="true"
+      ></i>
+
+      <div>
+
+        <strong>
+          Limitaciones de la información
+        </strong>
+
+        <p>
+          Existen alertas relacionadas con la
+          disponibilidad, calidad de las mediciones
+          o referencias del sistema.
+        </p>
+
+        <p>
+          Estas alertas no representan
+          necesariamente condiciones agronómicas
+          desfavorables de la planta.
+        </p>
+
+      </div>
+
+    </div>
+  `;
+}
+
+// ========================================
+// RESULTADOS VACÍOS
+// ========================================
+
+function renderEmptyAlerts(hasFilters) {
+  const title = hasFilters
+
+    ? "Sin resultados para los filtros seleccionados"
+
+    : "No se generaron alertas";
+
+  const description = hasFilters
+
+    ? "Prueba seleccionando otra categoría o nivel de importancia."
+
+    : "El análisis actual no generó alertas. Esto no garantiza que las condiciones de la planta sean adecuadas, ya que pueden existir limitaciones de información.";
+
+  return `
+    <article class="card alerts-empty-state">
+
+      <div class="alerts-empty-icon">
+
+        <i
+          data-lucide="${hasFilters ? "search" : "bell-off"}"
+          aria-hidden="true"
+        ></i>
+
+      </div>
+
+      <h3>
+        ${escapeHtml(title)}
+      </h3>
+
+      <p>
+        ${escapeHtml(description)}
+      </p>
+
+      ${
+        hasFilters
+
+          ? `
+            <button
+              type="button"
+              class="button button--secondary"
+              data-reset-filters
+            >
+              Restablecer filtros
+            </button>
+          `
+
+          : `
+            <a
+              class="text-link"
+              href="#/dashboard"
+            >
+              Consultar estado general
+
+              <i
+                data-lucide="arrow-up-right"
+                aria-hidden="true"
+              ></i>
+            </a>
+          `
+      }
+
+    </article>
+  `;
+}
+
+// ========================================
+// CONTENIDO CONSOLIDADO
+// ========================================
+
+export function renderAlertsContent({
+  data,
+  meta
+}) {
+  const alerts = data.alerts;
+
+  const recommendations =
+    getUniqueRecommendations(
+      data.recommendations
+    );
+
+  const hasFilters =
+    Boolean(meta.filters?.severity) ||
+    Boolean(meta.filters?.category);
+
+  return `
+    ${renderSourceNotice(meta)}
+
+    ${renderAlertsSummary(
+      data.summary
+    )}
+
+    ${renderInformationNotice(alerts)}
+
+    <section aria-label="Alertas actuales">
 
       <div class="section-heading">
 
         <div>
+
+          <h2>Alertas detectadas</h2>
+
+          <p class="card-description">
+            ${escapeHtml(
+              formatNumber(data.summary.total)
+            )}
+            alertas según los filtros aplicados.
+          </p>
+
+          <p class="card-description">
+            Evaluación:
+            ${escapeHtml(
+              formatDateTime(data.evaluatedAt)
+            )}
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="expert-alert-list">
+
+        ${
+          alerts.length > 0
+
+            ? alerts.map(
+                (alert) =>
+                  renderAlertCard(
+                    alert,
+                    recommendations
+                  )
+              ).join("")
+
+            : renderEmptyAlerts(
+                hasFilters
+              )
+        }
+
+      </div>
+
+    </section>
+
+    <section aria-label="Recomendaciones del sistema">
+
+      <div class="section-heading">
+
+        <div>
+
           <h2>Recomendaciones del sistema experto</h2>
 
           <p class="card-description">
-            Acciones sugeridas, organizadas por prioridad de atención.
+            ${recommendations.length}
+            recomendaciones relacionadas con
+            las alertas mostradas.
           </p>
-        </div>
 
-        <span class="record-count">
-          ${sorted.length} recomendaciones
-        </span>
+        </div>
 
       </div>
 
       <div class="expert-recommendation-grid">
 
-        ${sorted.map((recommendation) =>
-          renderRecommendationCard(
-            recommendation,
-            DEMO_ALERTS
-          )
-        ).join("")}
+        ${
+          recommendations.length > 0
+
+            ? recommendations.map(
+                (item) =>
+                  renderRecommendationCard(
+                    item,
+                    alerts
+                  )
+              ).join("")
+
+            : `
+              <article class="card">
+
+                <p class="card-description">
+                  No existen recomendaciones
+                  relacionadas con los
+                  resultados actuales.
+                </p>
+
+              </article>
+            `
+        }
+
+      </div>
+
+    </section>
+
+    <section class="card alerts-information">
+
+      <div class="section-heading-identity">
+
+        <div class="section-heading-icon">
+          <i
+            data-lucide="info"
+            aria-hidden="true"
+          ></i>
+        </div>
+
+        <div>
+
+          <h2 class="card-title">
+            Acerca del análisis
+          </h2>
+
+          <p class="card-description">
+            Las alertas se calculan dinámicamente
+            con las mediciones disponibles.
+            Las recomendaciones son orientativas
+            y no ejecutan acciones físicas.
+          </p>
+
+        </div>
 
       </div>
 
@@ -317,53 +529,7 @@ function renderRecommendations() {
 }
 
 // ========================================
-// ACCESO A AGROBOT
-// ========================================
-
-function renderAgroBotAccess() {
-  return `
-    <section class="agrobot-banner">
-
-      <div class="agrobot-banner-icon">
-        <i
-          data-lucide="bot-message-square"
-          aria-hidden="true"
-        ></i>
-      </div>
-
-      <div class="agrobot-banner-content">
-
-        <span class="agrobot-banner-label">
-          Asistente inteligente
-        </span>
-
-        <h2>Comprende mejor estas recomendaciones</h2>
-
-        <p>
-          Consulta con AgroBot el significado de las alertas
-          y las acciones sugeridas por el sistema experto.
-        </p>
-
-      </div>
-
-      <a
-        class="button button--primary"
-        href="#/chatbot"
-      >
-        <i
-          data-lucide="message-circle"
-          aria-hidden="true"
-        ></i>
-
-        Consultar AgroBot
-      </a>
-
-    </section>
-  `;
-}
-
-// ========================================
-// PANTALLA PRINCIPAL
+// ESTRUCTURA INICIAL
 // ========================================
 
 export function renderAlerts() {
@@ -371,129 +537,383 @@ export function renderAlerts() {
     title: "Alertas y recomendaciones",
 
     description:
-      "Consulta las condiciones identificadas por el sistema experto y las acciones sugeridas.",
+      "Consulta las condiciones detectadas por el sistema experto y comprende sus recomendaciones.",
 
     actions: `
       <div class="dashboard-updated">
+
         <i
           data-lucide="calendar-clock"
           aria-hidden="true"
         ></i>
 
         <div>
-          <span>Última evaluación</span>
 
-          <strong>
-            ${escapeHtml(formatDateTime(DEMO_EVALUATED_AT))}
+          <span id="alerts-source">
+            Consultando fuente
+          </span>
+
+          <strong id="alerts-updated-at">
+            Sin actualización
           </strong>
+
         </div>
+
       </div>
+
+      <button
+        id="alerts-refresh-button"
+        class="button button--secondary"
+        type="button"
+      >
+        <i
+          data-lucide="refresh-cw"
+          aria-hidden="true"
+        ></i>
+
+        <span>Actualizar</span>
+      </button>
     `,
 
     content: `
-      ${renderAnalysisOverview()}
-
-      ${renderSummary()}
-
       ${renderAlertFilters()}
 
-      ${renderAlertSection()}
+      <div
+        id="alerts-feedback"
+        class="dashboard-feedback"
+        role="status"
+        aria-live="polite"
+      >
+        Consultando alertas...
+      </div>
 
-      ${renderRecommendations()}
-
-      ${renderAgroBotAccess()}
+      <div
+        id="alerts-content"
+        class="page-sections"
+        aria-busy="true"
+      ></div>
     `
   });
 }
 
 // ========================================
-// COMPORTAMIENTO DE LOS FILTROS
+// MONTAJE Y ACTUALIZACIÓN
 // ========================================
 
 export function mountAlerts(container) {
-  const severitySelect = container.querySelector(
-    "#alert-severity-filter"
-  );
+  const find = (selector) =>
+    container.querySelector(selector);
 
-  const categorySelect = container.querySelector(
-    "#alert-category-filter"
-  );
+  const severitySelect =
+    find("#alert-severity-filter");
 
-  const resetButton = container.querySelector(
-    "#reset-alert-filters"
-  );
+  const categorySelect =
+    find("#alert-category-filter");
 
-  const alertList = container.querySelector(
-    "#expert-alert-list"
-  );
+  const resetButton =
+    find("#reset-alert-filters");
 
-  const resultCount = container.querySelector(
-    "#alert-result-count"
-  );
+  const refreshButton =
+    find("#alerts-refresh-button");
 
-  const controller = new AbortController();
+  const content =
+    find("#alerts-content");
+
+  const feedback =
+    find("#alerts-feedback");
+
+  const source =
+    find("#alerts-source");
+
+  const updatedAt =
+    find("#alerts-updated-at");
+
+  const events =
+    new AbortController();
 
   const eventOptions = {
-    signal: controller.signal
+    signal: events.signal
   };
 
-  function applyFilters() {
-    const severity = severitySelect.value;
-    const category = categorySelect.value;
+  let disposed = false;
+  let hasData = false;
 
-    const filtered = DEMO_ALERTS.filter((alert) => {
-      const matchesSeverity =
-        severity === "all" ||
-        alert.severity === severity;
+  let renderedKey = null;
 
-      const matchesCategory =
-        category === "all" ||
-        alert.categoryType === category;
+  function currentKey() {
+    return `${severitySelect.value}:${categorySelect.value}`;
+  }
 
-      return matchesSeverity && matchesCategory;
-    });
+  // ========================================
+  // ESTADOS DE INTERFAZ
+  // ========================================
 
-    resultCount.textContent =
-      `${filtered.length} ${filtered.length === 1 ? "alerta" : "alertas"}`;
+  function setLoading(loading) {
+    refreshButton.disabled = loading;
 
-    alertList.innerHTML = filtered.length
-      ? filtered.map(renderAlertCard).join("")
-      : renderEmptyState({
-          icon: "circle-check",
+    severitySelect.disabled = loading;
+    categorySelect.disabled = loading;
+    resetButton.disabled = loading;
 
-          title: "No se encontraron alertas",
+    refreshButton.classList.toggle(
+      "is-loading",
+      loading
+    );
 
-          description:
-            "No hay condiciones detectadas que coincidan con los filtros seleccionados."
+    refreshButton.querySelector("span")
+      .textContent = loading
+
+        ? "Actualizando..."
+
+        : "Actualizar";
+
+    content.setAttribute(
+      "aria-busy",
+      String(loading)
+    );
+  }
+
+  function setFeedback(message, status) {
+    feedback.textContent = message;
+    feedback.dataset.status = status;
+    feedback.hidden = !message;
+  }
+
+  // ========================================
+  // CONSULTAR ALERTAS
+  // ========================================
+
+  const polling = createPolling({
+    async task({ signal }) {
+      if (disposed) {
+        return;
+      }
+
+      const key = currentKey();
+
+      const sameFilters =
+        renderedKey === key;
+
+      setLoading(true);
+
+      setFeedback(
+        hasData && sameFilters
+
+          ? "Actualizando alertas..."
+
+          : "Consultando alertas...",
+
+        "loading"
+      );
+
+      // No mostrar resultados de otros filtros.
+      if (!sameFilters) {
+        content.hidden = true;
+      }
+
+      try {
+        const result = await getAlerts({
+          severity:
+            severitySelect.value === "all"
+
+              ? undefined
+
+              : severitySelect.value,
+
+          category:
+            categorySelect.value === "all"
+
+              ? undefined
+
+              : categorySelect.value,
+
+          signal
         });
 
-    initializeIcons();
+        if (
+          disposed ||
+          signal.aborted
+        ) {
+          return;
+        }
+
+        const html =
+          renderAlertsContent(result);
+
+        content.innerHTML = html;
+        content.hidden = false;
+
+        hasData = true;
+        renderedKey = key;
+
+        updatedAt.textContent =
+          formatDateTime(
+            result.meta.generatedAt
+          );
+
+        source.textContent =
+          result.meta.source === "mock"
+
+            ? "Modo simulación"
+
+            : "Fuente Supabase";
+
+        setFeedback("", "success");
+
+        initializeIcons();
+
+      } catch (error) {
+        if (
+          disposed ||
+          signal.aborted
+        ) {
+          return;
+        }
+
+        const preserveData =
+          hasData && sameFilters;
+
+        content.hidden =
+          !preserveData;
+
+        const message = preserveData
+
+          ? "No fue posible actualizar las alertas. Se conservan los últimos resultados, que podrían estar desactualizados."
+
+          : "No fue posible consultar las alertas para los filtros seleccionados.";
+
+        setFeedback(
+          `${message} ${error.message ?? ""}`,
+
+          "error"
+        );
+
+      } finally {
+        if (!disposed) {
+          setLoading(false);
+        }
+      }
+    }
+  });
+
+  // ========================================
+  // FILTROS Y ACTUALIZACIÓN MANUAL
+  // ========================================
+
+  function refresh() {
+    void polling.refresh();
+  }
+
+  function resetFilters() {
+    if (polling.isRunning()) {
+      return;
+    }
+
+    severitySelect.value = "all";
+    categorySelect.value = "all";
+
+    refresh();
   }
 
   severitySelect.addEventListener(
     "change",
-    applyFilters,
+    refresh,
     eventOptions
   );
 
   categorySelect.addEventListener(
     "change",
-    applyFilters,
+    refresh,
     eventOptions
   );
 
   resetButton.addEventListener(
     "click",
-    () => {
-      severitySelect.value = "all";
-      categorySelect.value = "all";
-
-      applyFilters();
-    },
+    resetFilters,
     eventOptions
   );
 
-  return () => {
-    controller.abort();
+  refreshButton.addEventListener(
+    "click",
+    refresh,
+    eventOptions
+  );
+
+  // ========================================
+  // NAVEGACIÓN ENTRE TARJETAS
+  // ========================================
+
+  content.addEventListener(
+    "click",
+
+    (event) => {
+      const reset = event.target.closest(
+        "[data-reset-filters]"
+      );
+
+      if (reset) {
+        resetFilters();
+        return;
+      }
+
+      const button = event.target.closest(
+        "[data-scroll-target]"
+      );
+
+      if (!button) {
+        return;
+      }
+
+      const target =
+        document.getElementById(
+          button.dataset.scrollTarget
+        );
+
+      if (
+        target &&
+        content.contains(target)
+      ) {
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }
+    },
+
+    eventOptions
+  );
+
+  // ========================================
+  // CICLO DE VIDA
+  // ========================================
+
+  window.addEventListener(
+    "pagehide",
+
+    () => polling.stop(),
+
+    eventOptions
+  );
+
+  window.addEventListener(
+    "pageshow",
+
+    () => {
+      if (!disposed) {
+        polling.start();
+      }
+    },
+
+    eventOptions
+  );
+
+  polling.start();
+
+  return function cleanup() {
+    disposed = true;
+
+    polling.stop();
+
+    events.abort();
   };
 }
