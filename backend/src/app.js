@@ -23,7 +23,8 @@ export function createApp({
   dashboardRoutes = null,
   analysisRoutes = null,
   alertsRoutes = null,
-  chatRoutes = null
+  chatRoutes = null,
+  reportRoutes = null
 } = {}) {
   const app = express();
 
@@ -64,6 +65,10 @@ if (alertsRoutes !== null) {
 
 if (chatRoutes !== null) {
   app.use("/api/v1", chatRoutes);
+}
+
+if (reportRoutes !== null) {
+  app.use("/api/v1", reportRoutes);
 }
 
   // Manejo de rutas inexistentes de la API.
