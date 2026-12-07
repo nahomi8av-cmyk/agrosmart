@@ -1,90 +1,113 @@
-export function createHistoryChart(
-  canvas,
-  {
-    label,
-    records,
-    unit = "",
-    variable
-  }
-) {
-  if (typeof window.Chart !== "function") {
-    throw new Error("Chart.js no está disponible.");
-  }
+import {
+  formatMeasurement,
+  formatMeasurementDate,
+  formatWindDirectionLabel
+} from "../core/formatters.js";
 
-  const timeFormatter = new Intl.DateTimeFormat(
-    "es-MX",
-    {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "America/Mexico_City"
-    }
-  );
+import {
+  FORMAT_CONFIG
+} from "../core/config.js";
 
-  const isDirection = variable === "windDirection";
+// ========================================
+// CONFIGURACIÓN DE LA GRÁFICA
+// ========================================
 
-  const isRainfall = variable === "rainfall";
-const validValues = records
-  .filter((record) =>
-    record.quality === "valid" &&
-    Number.isFinite(record.value)
-  )
-  .map((record) => record.value);
+export function buildHistoryChartConfig({
+  label,
+  records,
+  unit = "",
+  variable,
+  rainfallMode = null
+}) {
+  const isDirection =
+    variable === "windDirection";
 
-const hasOnlyZeroRainfall =
-  isRainfall &&
-  validValues.length > 0 &&
-  validValues.every((value) => value === 0);
+  const isRainfall =
+    variable === "rainfall";
 
-const useBarChart =
-  isRainfall && !hasOnlyZeroRainfall;
-  const chartColor = "#166534";
+  // Usar barras únicamente cuando se conoce
+  // el significado de la precipitación.
+  const useBarChart =
+    isRainfall &&
+    rainfallMode === "interval";
 
-  return new window.Chart(canvas, {
-    type: useBarChart ? "bar" : "line",
+  const chartColor =
+    isRainfall ? "#0284c7" : "#166534";
+
+  const timeFormatter =
+    new Intl.DateTimeFormat(
+      FORMAT_CONFIG.locale,
+      {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+
+        timeZone:
+          FORMAT_CONFIG.timezone
+      }
+    );
+
+  return {
+    type: useBarChart
+      ? "bar"
+      : "line",
 
     data: {
-      labels: records.map((record) =>
-        timeFormatter.format(
-          new Date(record.measuredAt)
-        )
-      ),
-
       datasets: [
         {
           label,
 
-          data: records.map((record) =>
-            record.quality === "valid"
-              ? record.value
-              : null
+          data: records.map(
+            (record) => ({
+              x: Date.parse(
+                record.measuredAt
+              ),
+
+              y:
+                record.quality === "valid" &&
+                Number.isFinite(record.value)
+
+                  ? record.value
+                  : null
+            })
           ),
 
           borderColor: chartColor,
 
-          backgroundColor: "rgba(22, 101, 52, 0.10)",
+          backgroundColor: useBarChart
+            ? "rgba(2, 132, 199, 0.55)"
+            : "rgba(22, 101, 52, 0.08)",
 
           borderWidth: 2,
 
-          pointRadius: 3,
+          pointRadius: isDirection || isRainfall
+            ? 3
+            : records.length > 300
+              ? 1
+              : 2,
 
-          pointHoverRadius: 6,
+          pointHoverRadius: 5,
 
-          pointBackgroundColor: chartColor,
-
-          pointBorderColor: "#ffffff",
-
-          pointBorderWidth: 1.5,
+          pointBackgroundColor:
+            chartColor,
 
           tension: 0,
 
-          fill: !isDirection && !isRainfall,
-
-          showLine: !isDirection,
+          // No conectar valores angulares
+          // ni precipitaciones de modo desconocido.
+          showLine:
+            !isDirection &&
+            !isRainfall,
 
           spanGaps: false,
 
-          borderRadius: 4
+          fill: false,
+
+          borderRadius: 3,
+
+          maxBarThickness: 12
         }
       ]
     },
@@ -96,8 +119,12 @@ const useBarChart =
 
       animation: false,
 
+      locale:
+        FORMAT_CONFIG.locale,
+
       interaction: {
-        mode: "index",
+        mode: "nearest",
+        axis: "x",
         intersect: false
       },
 
@@ -117,14 +144,28 @@ const useBarChart =
 
         tooltip: {
           backgroundColor: "#123d2b",
-
           padding: 12,
-
           displayColors: false,
 
           callbacks: {
+            title(items) {
+              const record =
+                records[items[0]?.dataIndex];
+
+              return record
+                ? formatMeasurementDate(record)
+                : "";
+            },
+
             label(context) {
-              return `${label}: ${context.parsed.y} ${unit}`.trim();
+              const value =
+                context.parsed.y;
+
+              const formatted = isDirection
+                ? formatWindDirectionLabel(value)
+                : formatMeasurement(value, unit);
+
+              return `${label}: ${formatted}`;
             }
           }
         }
@@ -132,21 +173,39 @@ const useBarChart =
 
       scales: {
         x: {
+          type: "linear",
+
           grid: {
             display: false
           },
 
           ticks: {
             color: "#64748b",
-            maxTicksLimit: 8,
-            maxRotation: 0
+            maxTicksLimit: 7,
+            maxRotation: 0,
+
+            callback(value) {
+              return timeFormatter.format(
+                new Date(Number(value))
+              );
+            }
+          },
+
+          title: {
+            display: true,
+            text: "Fecha y hora — México"
           }
         },
 
         y: {
           ...(isDirection
-            ? { min: 0, max: 360 }
-            : { beginAtZero: true }),
+            ? {
+                min: 0,
+                max: 360
+              }
+            : {
+                beginAtZero: isRainfall
+              }),
 
           grid: {
             color: "#e2e8f0"
@@ -156,11 +215,34 @@ const useBarChart =
             color: "#64748b",
 
             callback(value) {
-              return `${value} ${unit}`.trim();
+              return formatMeasurement(
+                Number(value),
+                unit
+              );
             }
           }
         }
       }
     }
-  });
+  };
+}
+
+// ========================================
+// CREACIÓN DE LA INSTANCIA
+// ========================================
+
+export function createHistoryChart(
+  canvas,
+  options
+) {
+  if (typeof window.Chart !== "function") {
+    throw new Error(
+      "Chart.js no está disponible."
+    );
+  }
+
+  return new window.Chart(
+    canvas,
+    buildHistoryChartConfig(options)
+  );
 }

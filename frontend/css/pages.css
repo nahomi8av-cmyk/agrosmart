@@ -2048,3 +2048,73 @@
     flex-wrap: wrap;
   }
 }
+
+/* ========================================
+   HISTORIAL FUNCIONAL - AGR-014
+   ======================================== */
+
+.history-query-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+.history-query-summary > p {
+  color: var(--color-text-secondary);
+}
+
+.history-query-summary strong {
+  color: var(--color-text);
+}
+
+#history-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+#history-results[hidden],
+#history-chart-wrapper[hidden],
+#history-chart-empty[hidden] {
+  display: none;
+}
+
+.history-empty {
+  padding: var(--space-5);
+
+  color: var(--color-text-secondary);
+
+  text-align: center;
+  font-size: var(--font-size-sm);
+}
+
+#history-statistics {
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+
+.history-chart-container {
+  height: 360px;
+}
+
+@media (max-width: 768px) {
+  .history-chart-container {
+    height: 300px;
+  }
+}
+
+@media (max-width: 480px) {
+  .history-chart-container {
+    height: 260px;
+  }
+
+  #history-refresh-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
