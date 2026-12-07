@@ -1,6 +1,6 @@
 import {
-  HEALTH_TIMEOUT_MS
-} from "./core/constants.js";
+  getHealth
+} from "./core/api.js";
 
 import {
   initializeIcons
@@ -103,20 +103,7 @@ async function checkHealth() {
   });
 
   try {
-    const response = await fetch("/api/v1/health", {
-      signal: AbortSignal.timeout(
-        HEALTH_TIMEOUT_MS
-      ),
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        "La API no respondió correctamente."
-      );
-    }
-
-    const result = await response.json();
+    const result = await getHealth();
 
     if (
       !result.success ||
