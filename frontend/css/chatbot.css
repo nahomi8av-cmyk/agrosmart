@@ -1,0 +1,485 @@
+/* ========================================
+   AGROBOT - AGR-016
+   ======================================== */
+
+.agrobot-chat {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  min-height: 0;
+
+  background: #ffffff;
+
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 18px;
+
+  overflow: hidden;
+}
+
+.agrobot-page {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.agrobot-page .agrobot-chat {
+  height: clamp(540px, 75dvh, 850px);
+}
+
+/* Encabezado */
+
+.agrobot-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  padding: 18px;
+
+  background: #ffffff;
+
+  border-bottom: 1px solid #e2e8f0;
+
+  flex-shrink: 0;
+}
+
+.agrobot-chat-identity,
+.agrobot-chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.agrobot-chat-identity {
+  min-width: 0;
+}
+
+.agrobot-chat-avatar {
+  display: grid;
+  place-items: center;
+
+  width: 46px;
+  height: 46px;
+
+  background: #dcfce7;
+  color: #166534;
+
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+.agrobot-chat-avatar svg {
+  width: 25px;
+  height: 25px;
+}
+
+.agrobot-chat-identity h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.agrobot-chat-identity p {
+  color: #64748b;
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+/* Conversación */
+
+.agrobot-chat-messages {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+  min-height: 0;
+
+  gap: 20px;
+  padding: 24px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  background: #f8faf9;
+}
+
+.agrobot-message {
+  display: flex;
+  flex-direction: column;
+
+  gap: 7px;
+  max-width: 90%;
+  min-width: 0;
+
+  align-self: flex-start;
+}
+
+.agrobot-message--user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.agrobot-message-author {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.agrobot-message-bubble {
+  padding: 14px 17px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 4px 17px 17px 17px;
+
+  font-size: 14px;
+  line-height: 1.7;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.agrobot-message--user
+.agrobot-message-bubble {
+  color: #ffffff;
+  background: #166534;
+  border-color: #166534;
+
+  border-radius: 17px 4px 17px 17px;
+}
+
+.agrobot-message-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 6px;
+}
+
+.agrobot-provider {
+  display: inline-flex;
+
+  padding: 4px 9px;
+
+  background: #dcfce7;
+  color: #166534;
+
+  border-radius: 20px;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.agrobot-provider--fallback {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.agrobot-provider--demo {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
+.agrobot-message-date,
+.agrobot-fallback-notice {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.agrobot-related-link {
+  font-size: 12px;
+}
+
+.agrobot-processing {
+  align-self: flex-start;
+
+  padding: 12px 16px;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+
+  background: #ffffff;
+  color: #64748b;
+
+  font-size: 13px;
+
+  animation: agrobot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes agrobot-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Preguntas sugeridas */
+
+.agrobot-chat-suggestions {
+  padding: 14px 18px;
+
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.agrobot-chat-suggestions > p {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.agrobot-suggestion-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agrobot-suggestion {
+  padding: 8px 12px;
+
+  color: #166534;
+  background: #f0fdf4;
+
+  border: 1px solid #bbf7d0;
+  border-radius: 20px;
+
+  font: inherit;
+  font-size: 12px;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.agrobot-suggestion:hover {
+  background: #dcfce7;
+}
+
+.agrobot-suggestion:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Formulario */
+
+.agrobot-chat-form {
+  padding: 16px 18px;
+
+  border-top: 1px solid #e2e8f0;
+
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.agrobot-input-label {
+  display: block;
+
+  color: #475569;
+  font-size: 12px;
+}
+
+.agrobot-chat-form textarea {
+  display: block;
+  width: 100%;
+
+  min-height: 60px;
+  max-height: 130px;
+
+  padding: 12px;
+  margin-top: 7px;
+
+  background: #f8fafc;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+
+  color: #1e293b;
+
+  font: inherit;
+  font-size: 14px;
+
+  resize: vertical;
+}
+
+.agrobot-chat-form textarea:focus {
+  outline: 2px solid #86efac;
+  border-color: #16a34a;
+}
+
+.agrobot-chat-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.agrobot-chat-form-footer > span,
+.agrobot-chat-disclaimer {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.agrobot-chat-disclaimer {
+  margin-top: 10px;
+}
+
+/* Errores */
+
+.agrobot-chat-feedback {
+  padding: 12px 18px;
+
+  background: #fffbeb;
+  color: #92400e;
+
+  font-size: 13px;
+  line-height: 1.5;
+
+  border-top: 1px solid #fde68a;
+}
+
+.agrobot-retry {
+  background: none;
+  border: none;
+
+  padding: 5px 0;
+
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* Botón flotante */
+
+.agrobot-floating-button {
+  position: fixed;
+
+  bottom: 24px;
+  right: 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 9px;
+
+  padding: 14px 20px;
+
+  background: #166534;
+  color: #ffffff;
+
+  border: 0;
+  border-radius: 32px;
+
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  z-index: 900;
+}
+
+.agrobot-floating-button:hover {
+  background: #14532d;
+}
+
+.agrobot-floating-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Panel flotante */
+
+.agrobot-floating-panel {
+  position: fixed;
+
+  right: 24px;
+  bottom: 90px;
+
+  width: min(440px, calc(100vw - 48px));
+  height: min(680px, calc(100dvh - 120px));
+
+  z-index: 901;
+
+  border-radius: 18px;
+
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.2);
+}
+
+.agrobot-floating-panel .agrobot-chat {
+  height: 100%;
+}
+
+.agrobot-floating-panel .agrobot-chat-messages {
+  padding: 16px;
+}
+
+.agrobot-floating-panel .agrobot-chat-suggestions {
+  max-height: 145px;
+  overflow-y: auto;
+}
+
+#agrobot-widget[hidden],
+.agrobot-floating-panel[hidden],
+.agrobot-chat-suggestions[hidden],
+.agrobot-chat-feedback[hidden],
+.agrobot-retry[hidden] {
+  display: none;
+}
+
+/* Adaptación móvil */
+
+@media (max-width: 600px) {
+  .agrobot-floating-button {
+    right: 14px;
+    bottom: 14px;
+
+    padding: 14px;
+  }
+
+  .agrobot-floating-button > span {
+    display: none;
+  }
+
+  .agrobot-floating-panel {
+    right: 10px;
+    bottom: 78px;
+
+    width: calc(100vw - 20px);
+    height: min(650px, calc(100dvh - 100px));
+  }
+
+  .agrobot-page .agrobot-chat {
+    height: max(520px, 75dvh);
+  }
+
+  .agrobot-chat-messages {
+    padding: 14px;
+  }
+
+  .agrobot-message {
+    max-width: 96%;
+  }
+
+  .agrobot-chat-header {
+    padding: 12px;
+  }
+
+  .agrobot-chat-identity p {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agrobot-processing {
+    animation: none;
+  }
+}
