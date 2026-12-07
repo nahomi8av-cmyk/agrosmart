@@ -6,31 +6,44 @@ import {
   renderStatusBadge
 } from "./status-badge.js";
 
-const ALLOWED_ICONS = new Set([
-  "droplets",
-  "cloud-sun",
-  "sprout",
-  "thermometer",
-  "flask-conical",
-  "wind",
-  "activity",
-  "list-checks"
-]);
+import {
+  getAlertCategoryLabel
+} from "../core/alert-data.js";
+
+const CATEGORY_ICONS = Object.freeze({
+  soil: "sprout",
+  weather: "cloud-sun",
+  combined: "activity",
+  monitoring: "radio-tower",
+  watering: "droplets",
+  nutrients: "sprout"
+});
 
 export function renderRecommendationCard(
   recommendation,
   alerts = []
 ) {
-  const icon = ALLOWED_ICONS.has(recommendation.icon)
-    ? recommendation.icon
+  const icon = Object.hasOwn(
+    CATEGORY_ICONS,
+    recommendation.category
+  )
+    ? CATEGORY_ICONS[
+        recommendation.category
+      ]
     : "list-checks";
 
-  const relatedAlerts = alerts.filter((alert) =>
-    recommendation.relatedAlertIds?.includes(alert.id)
-  );
+  const relatedAlerts =
+    alerts.filter((alert) =>
+      recommendation.relatedAlertIds?.includes(
+        alert.id
+      )
+    );
 
   return `
-    <article class="card expert-recommendation-card">
+    <article
+      class="card expert-recommendation-card"
+      id="recommendation-${escapeHtml(encodeURIComponent(recommendation.id))}"
+    >
 
       <div class="expert-recommendation-header">
 
@@ -43,31 +56,54 @@ export function renderRecommendationCard(
             ></i>
           </div>
 
-          <h3>${escapeHtml(recommendation.title)}</h3>
+          <div>
+            <h3>
+              ${escapeHtml(recommendation.title)}
+            </h3>
+
+            <p class="card-description">
+              ${escapeHtml(
+                getAlertCategoryLabel(
+                  recommendation.category
+                )
+              )}
+            </p>
+          </div>
 
         </div>
 
-        ${renderStatusBadge(recommendation.priority)}
+        ${renderStatusBadge(
+          recommendation.priority
+        )}
 
       </div>
 
       <p class="expert-recommendation-description">
-        ${escapeHtml(recommendation.description)}
+        ${escapeHtml(
+          recommendation.description
+        )}
       </p>
 
       <div class="recommendation-reason">
 
         <h4>
-          <i data-lucide="brain-circuit" aria-hidden="true"></i>
+          <i
+            data-lucide="brain-circuit"
+            aria-hidden="true"
+          ></i>
+
           ¿Por qué se recomienda?
         </h4>
 
-        <p>${escapeHtml(recommendation.reason)}</p>
+        <p>
+          ${escapeHtml(recommendation.reason)}
+        </p>
 
       </div>
 
       ${
         relatedAlerts.length
+
           ? `
             <div class="recommendation-related">
 
@@ -76,18 +112,25 @@ export function renderRecommendationCard(
               <ul>
                 ${relatedAlerts.map((alert) => `
                   <li>
-                    <i
-                      data-lucide="triangle-alert"
-                      aria-hidden="true"
-                    ></i>
+                    <button
+                      type="button"
+                      class="text-link alert-reference-button"
+                      data-scroll-target="alert-${escapeHtml(encodeURIComponent(alert.id))}"
+                    >
+                      <i
+                        data-lucide="triangle-alert"
+                        aria-hidden="true"
+                      ></i>
 
-                    ${escapeHtml(alert.title)}
+                      ${escapeHtml(alert.title)}
+                    </button>
                   </li>
                 `).join("")}
               </ul>
 
             </div>
           `
+
           : ""
       }
 

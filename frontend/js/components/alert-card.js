@@ -1,8 +1,12 @@
 import {
-  escapeHtml,
-  formatNumber,
-  formatDateTime
+  escapeHtml
 } from "../core/utils.js";
+
+import {
+  formatMeasurement,
+  formatDateTime,
+  formatWindDirectionLabel
+} from "../core/formatters.js";
 
 import {
   getVariableConfig
@@ -12,49 +16,82 @@ import {
   renderStatusBadge
 } from "./status-badge.js";
 
+import {
+  getAlertCategoryLabel,
+  getAlertTypeLabel,
+  getRelatedRecommendations
+} from "../core/alert-data.js";
+
 const ALLOWED_SEVERITIES = new Set([
   "warning",
   "critical",
   "info"
 ]);
 
-function renderEvidence(measurement) {
-  const config = getVariableConfig(
-    measurement.variable
-  );
+// ========================================
+// REFERENCIAS
+// ========================================
 
-  const hasValue = Number.isFinite(
-    measurement.value
-  );
-
-  const reference = measurement.reference;
-
-  let referenceText = "Sin referencia";
-
-  if (reference) {
-    const hasMin = Number.isFinite(reference.min);
-    const hasMax = Number.isFinite(reference.max);
-
-    const unit = reference.unit ?? "";
-
-    let range = "";
-
-    if (hasMin && hasMax) {
-      range =
-        `${formatNumber(reference.min)} – ` +
-        `${formatNumber(reference.max)} ${unit}`;
-    } else if (hasMin) {
-      range = `Desde ${formatNumber(reference.min)} ${unit}`;
-    } else if (hasMax) {
-      range = `Hasta ${formatNumber(reference.max)} ${unit}`;
-    }
-
-    if (range) {
-      referenceText = reference.isDemo
-        ? `Referencia de demostración: ${range}`
-        : `Referencia: ${range}`;
-    }
+function renderReferenceText(reference) {
+  if (!reference) {
+    return "Sin referencia";
   }
+
+  const hasMin =
+    Number.isFinite(reference.min);
+
+  const hasMax =
+    Number.isFinite(reference.max);
+
+  if (!hasMin && !hasMax) {
+    return "Sin rango de referencia disponible";
+  }
+
+  const min = formatMeasurement(
+    reference.min,
+    reference.unit
+  );
+
+  const max = formatMeasurement(
+    reference.max,
+    reference.unit
+  );
+
+  const range =
+    hasMin && hasMax
+      ? `${min} – ${max}`
+      : hasMin
+        ? `Desde ${min}`
+        : `Hasta ${max}`;
+
+  const label = reference.isDemo
+    ? "Referencia de demostración"
+    : "Referencia";
+
+  return `${label}: ${range}`;
+}
+
+// ========================================
+// EVIDENCIAS
+// ========================================
+
+export function renderAlertEvidence(measurement) {
+  const config =
+    getVariableConfig(
+      measurement.variable
+    );
+
+  const formatted =
+    measurement.variable === "windDirection"
+
+      ? formatWindDirectionLabel(
+          measurement.value
+        )
+
+      : formatMeasurement(
+          measurement.value,
+          measurement.unit
+        );
 
   return `
     <div class="alert-evidence">
@@ -65,40 +102,83 @@ function renderEvidence(measurement) {
           aria-hidden="true"
         ></i>
 
-        <span>${escapeHtml(config.label)}</span>
-      </div>
-
-      <div class="alert-evidence-reading">
-        <strong class="tabular-numbers">
-          ${hasValue ? formatNumber(measurement.value) : "—"}
-        </strong>
-
         <span>
-          ${hasValue ? escapeHtml(measurement.unit ?? "") : ""}
+          ${escapeHtml(config.label)}
         </span>
       </div>
 
-      <p>${escapeHtml(referenceText)}</p>
+      <p class="card-description">
+        ${escapeHtml(
+          getAlertCategoryLabel(
+            measurement.stationType
+          )
+        )}
+      </p>
+
+      <div class="alert-evidence-reading">
+        <strong class="tabular-numbers">
+          ${escapeHtml(formatted)}
+        </strong>
+      </div>
+
+      <p>
+        ${escapeHtml(
+          renderReferenceText(
+            measurement.reference
+          )
+        )}
+      </p>
+
+      <p>
+        Fecha de medición:
+        ${escapeHtml(
+          formatDateTime(
+            measurement.measuredAt
+          )
+        )}
+      </p>
 
     </div>
   `;
 }
 
-export function renderAlertCard(alert) {
-  const severity = ALLOWED_SEVERITIES.has(alert.severity)
-    ? alert.severity
-    : "info";
+// ========================================
+// TARJETA DE ALERTA
+// ========================================
 
-  const icon = severity === "info"
-    ? "info"
+export function renderAlertCard(
+  alert,
+  recommendations = []
+) {
+  const severity =
+    ALLOWED_SEVERITIES.has(alert.severity)
+      ? alert.severity
+      : "info";
+
+  const isTechnical =
+    alert.category === "station";
+
+  const icon = isTechnical
+    ? "radio-tower"
     : severity === "critical"
       ? "circle-alert"
-      : "triangle-alert";
+      : severity === "warning"
+        ? "triangle-alert"
+        : "info";
+
+  const related =
+    getRelatedRecommendations(
+      alert,
+      recommendations
+    );
 
   return `
     <article
       class="card expert-alert-card expert-alert-card--${severity}"
+      id="alert-${escapeHtml(encodeURIComponent(alert.id))}"
+      data-alert-type="${isTechnical ? "technical" : "agronomic"}"
     >
+
       <div class="expert-alert-header">
 
         <div class="expert-alert-identity">
@@ -111,9 +191,17 @@ export function renderAlertCard(alert) {
           </div>
 
           <div>
-            <h3>${escapeHtml(alert.title)}</h3>
+            <h3>
+              ${escapeHtml(alert.title)}
+            </h3>
 
-            <p>${escapeHtml(alert.category)}</p>
+            <p>
+              ${escapeHtml(
+                getAlertCategoryLabel(
+                  alert.category
+                )
+              )}
+            </p>
           </div>
 
         </div>
@@ -122,21 +210,66 @@ export function renderAlertCard(alert) {
 
       </div>
 
+      <div class="alert-type-label">
+        ${renderStatusBadge(
+          isTechnical ? "info" : "neutral",
+
+          getAlertTypeLabel(alert)
+        )}
+      </div>
+
       <p class="expert-alert-description">
         ${escapeHtml(alert.description)}
       </p>
 
       ${
         alert.evidence?.length
+
           ? `
             <div class="expert-alert-evidence">
               <h4>Evidencias de la condición detectada</h4>
 
               <div class="alert-evidence-grid">
-                ${alert.evidence.map(renderEvidence).join("")}
+                ${alert.evidence
+                  .map(renderAlertEvidence)
+                  .join("")}
               </div>
             </div>
           `
+
+          : `
+            <p class="card-description">
+              Esta alerta no incluye mediciones
+              individuales como evidencia.
+            </p>
+          `
+      }
+
+      ${
+        related.length
+
+          ? `
+            <div class="alert-related-links">
+              <h4>Recomendaciones relacionadas</h4>
+
+              ${related.map((item) => `
+                <button
+                  type="button"
+                  class="text-link alert-reference-button"
+                  data-scroll-target="recommendation-${escapeHtml(encodeURIComponent(item.id))}"
+                >
+                  ${escapeHtml(item.title)}
+
+                  <i
+                    data-lucide="arrow-down-right"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              `).join("")}
+
+            </div>
+          `
+
           : ""
       }
 
@@ -144,23 +277,33 @@ export function renderAlertCard(alert) {
 
         <span>
           <i
-            data-lucide="brain-circuit"
-            aria-hidden="true"
-          ></i>
-
-          ${escapeHtml(alert.ruleId)}
-        </span>
-
-        <span>
-          <i
             data-lucide="clock"
             aria-hidden="true"
           ></i>
 
-          ${escapeHtml(formatDateTime(alert.evaluatedAt))}
+          Evaluada:
+          ${escapeHtml(
+            formatDateTime(alert.evaluatedAt)
+          )}
         </span>
 
       </div>
+
+      <details class="alert-technical-details">
+
+        <summary>Detalles técnicos</summary>
+
+        <p>
+          Regla:
+          ${escapeHtml(alert.ruleId)}
+        </p>
+
+        <p>
+          Identificador:
+          ${escapeHtml(alert.id)}
+        </p>
+
+      </details>
 
     </article>
   `;
