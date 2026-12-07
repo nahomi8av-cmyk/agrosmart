@@ -114,6 +114,18 @@ import {
   createReportRoutes
 } from "../routes/report.routes.js";
 
+import {
+  createEmailService
+} from "../services/email.service.js";
+
+import {
+  createReportDeliveryService
+} from "../services/report-delivery.service.js";
+
+import {
+  createDailyReportJob
+} from "../jobs/daily-report.job.js";
+
 // ========================================
 // INICIALIZACIÓN DE DEPENDENCIAS
 // ========================================
@@ -286,13 +298,69 @@ const reportService = createReportService({
   weatherService
 });
 
-const reportController = createReportController({
-  reportService
+// ========================================
+// MÓDULO DE CORREO ELECTRÓNICO
+// ========================================
+
+const emailService = createEmailService({
+  enabled: config.email?.enabled ?? false,
+
+  user: config.email?.user ?? "",
+
+  appPassword:
+    config.email?.appPassword ?? "",
+
+  recipient:
+    config.email?.recipient ?? "",
+
+  timeoutMs:
+    config.email?.timeoutMs ?? 15000,
+
+  timezone:
+    config.timezone ?? "America/Mexico_City"
 });
 
-const reportRoutes = createReportRoutes({
-  reportController
-});
+const reportDeliveryService =
+  createReportDeliveryService({
+    reportService,
+    emailService,
+
+    cooldownSeconds:
+      config.email?.cooldownSeconds ?? 60
+  });
+
+const reportController =
+  createReportController({
+    reportService,
+    reportDeliveryService,
+
+    manualSendEnabled:
+      config.nodeEnv === "development"
+  });
+
+const reportRoutes =
+  createReportRoutes({
+    reportController
+  });
+
+// ========================================
+// TAREA PROGRAMADA
+// ========================================
+
+const dailyReportJob =
+  createDailyReportJob({
+    enabled:
+      (config.dailyReport?.enabled ?? false) &&
+      emailService.enabled,
+
+    expression:
+      config.dailyReport?.cron ?? "0 8 * * *",
+
+    timezone:
+      config.timezone ?? "America/Mexico_City",
+
+    reportDeliveryService
+  });
 
   // ========================================
 // DEPENDENCIAS DISPONIBLES
@@ -331,6 +399,10 @@ chatRoutes,
 
 reportService,
 reportController,
-reportRoutes
+reportRoutes,
+
+emailService,
+reportDeliveryService,
+dailyReportJob
 });
 }
