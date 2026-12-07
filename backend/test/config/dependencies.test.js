@@ -127,7 +127,10 @@ test("Construye todos los componentes de suelo", async () => {
 
 "reportService",
 "reportController",
-"reportRoutes"
+"reportRoutes",
+"emailService",
+"reportDeliveryService",
+"dailyReportJob"
   ].sort()
 );
 

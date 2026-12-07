@@ -109,11 +109,23 @@ export const env = {
 },
 
   email: {
-    enabled: readBoolean("EMAIL_ENABLED"),
-    user: readString("EMAIL_USER"),
-    appPassword: readString("EMAIL_APP_PASSWORD"),
-    recipient: readString("EMAIL_RECIPIENT")
-  },
+  enabled: readBoolean("EMAIL_ENABLED"),
+  user: readString("EMAIL_USER"),
+  appPassword: readString("EMAIL_APP_PASSWORD"),
+  recipient: readString("EMAIL_RECIPIENT"),
+
+  timeoutMs: readInteger(
+    "EMAIL_TIMEOUT_MS",
+    15000,
+    1000,
+    60000
+  ),
+
+  cooldownSeconds: readInteger(
+    "EMAIL_COOLDOWN_SECONDS",
+    60
+  )
+},
 
   dailyReport: {
     enabled: readBoolean("DAILY_REPORT_ENABLED"),

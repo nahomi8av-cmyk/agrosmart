@@ -96,8 +96,16 @@ console.log(
       "  Historial de clima: GET /api/v1/weather/history"
     );
 
+    console.log(
+  "  Enviar reporte: POST /api/v1/reports/send"
+);
+
     console.log("========================================");
   });
+
+  // Iniciar la programación únicamente después
+// de que el servidor haya iniciado correctamente.
+dependencies.dailyReportJob.start();
 
   // Manejo de errores del servidor HTTP.
   server.on("error", (error) => {
@@ -113,6 +121,10 @@ console.log(
 
     process.exitCode = 1;
   });
+
+  server.on("close", () => {
+  dependencies.dailyReportJob.stop();
+});
 
   return server;
 }
