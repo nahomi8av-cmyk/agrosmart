@@ -218,7 +218,9 @@ function createMessage(variable, status, value, reference) {
   const name = variableNames[variable];
 
   const referenceLabel = reference?.isDemo
-    ? " de demostración"
+  ? " de demostración"
+  : reference?.referenceType === "general_guidance"
+    ? " orientativo de cultivo de la cebolla"
     : "";
 
   switch (status) {

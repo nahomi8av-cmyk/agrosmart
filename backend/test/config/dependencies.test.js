@@ -1740,9 +1740,9 @@ for (const failedStation of [
     );
 
     assert.equal(
-      result.data.analysis.referenceMode,
-      "unavailable"
-    );
+  result.data.analysis.referenceMode,
+  "validated"
+);
 
     assert.ok(
       result.data.analysis.alerts.some(

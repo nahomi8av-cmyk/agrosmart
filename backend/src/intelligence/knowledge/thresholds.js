@@ -2,6 +2,9 @@
 //
 // Los rangos de demostración son sintéticos.
 // No deben utilizarse para evaluar mediciones reales.
+import {
+  onionThresholds
+} from "./onion.references.js";
 
 const DEMO_SOURCE = "AgroSmart - Referencias sintéticas de demostración";
 
@@ -134,10 +137,8 @@ export const demoThresholds = Object.freeze({
 
 // Las referencias reales se incorporarán cuando
 // exista información agronómica suficiente.
-export const validatedThresholds = Object.freeze({
-  soil: Object.freeze({}),
-  weather: Object.freeze({})
-});
+export const validatedThresholds =
+  onionThresholds;
 
 // =============================================
 // CONSULTA DE REFERENCIAS
@@ -172,9 +173,26 @@ export function getReference({
       break;
 
     case "validated":
-      // Las referencias reales todavía no se
-      // encuentran disponibles.
-      return null;
+      // Las referencias reales no deben utilizarse
+      // con datos de demostración.
+      if (dataSource !== "supabase") {
+        return null;
+      }
+
+      // Verificar la especie monitoreada.
+      if (
+        plantConfig.scientificName !== "Allium cepa"
+      ) {
+        return null;
+      }
+      if (
+        plantConfig.measurementCompatibility?.[variable] !== true
+      ) {
+        return null;
+      }
+
+      references = validatedThresholds;
+      break;
 
     case "unavailable":
     default:

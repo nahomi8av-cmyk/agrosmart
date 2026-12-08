@@ -232,10 +232,10 @@ function renderExecutiveSummary(report) {
 
       : report.referenceMode === "validated"
 
-        ? renderStatusBadge(
-            "available",
-            "Referencias validadas"
-          )
+  ? renderStatusBadge(
+      "info",
+      "Referencias agronómicas parciales"
+    )
 
         : renderStatusBadge(
             "no_reference",
@@ -837,6 +837,14 @@ function renderLimitations(report, meta) {
       "No existen referencias agronómicas validadas y aplicables."
     );
   }
+
+  if (report.referenceMode === "validated") {
+  limitations.push(
+    "Se dispone de referencias agronómicas parciales " +
+    "para la cebolla (Allium cepa). No todas las " +
+    "variables cuentan con referencias compatibles."
+  );
+}
 
   if (
     report.overallStatus === "insufficient_data" ||
