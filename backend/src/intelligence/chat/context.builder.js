@@ -11,6 +11,10 @@ import {
   getPlantConfig
 } from "../../config/plant.config.js";
 
+import {
+  onionAgronomicKnowledge
+} from "../knowledge/onion.references.js";
+
 // =============================================
 // CONFIGURACIÓN
 // =============================================
@@ -313,7 +317,7 @@ function buildPlantContext(source, limitations) {
     );
   }
 
-  return {
+  const context = {
     id: config.id,
 
     commonName: stringOrNull(config.commonName),
@@ -326,6 +330,44 @@ function buildPlantContext(source, limitations) {
 
     containerType: stringOrNull(config.containerType)
   };
+
+  // Incorporar el conocimiento de la planta
+  // únicamente cuando corresponde al prototipo real.
+  if (
+    source === "supabase" &&
+    config.scientificName === "Allium cepa"
+  ) {
+    context.growthStage =
+      config.growthStage ?? null;
+
+    context.container =
+      structuredClone(config.container);
+
+    context.cultivation =
+      structuredClone(config.cultivation);
+
+    context.soilSensor =
+      structuredClone(config.soilSensor);
+
+    context.agronomicKnowledge =
+      structuredClone(onionAgronomicKnowledge);
+
+    context.limitations = [
+      "La etapa de crecimiento de la cebolla no está confirmada.",
+
+      "La maceta no cuenta con drenaje.",
+
+      "El riego se realiza de manera irregular.",
+
+      "La calibración y el método exacto de medición del sensor de suelo no están confirmados.",
+
+      "Las estaciones se encuentran próximas y bajo techo, pero la compatibilidad espacial no está completamente validada.",
+
+      "Las referencias bibliográficas no deben convertirse automáticamente en límites de evaluación."
+    ];
+  }
+
+  return context;
 }
 
 // =============================================

@@ -241,7 +241,7 @@ for (const [
 ] of [
   ["mock", "demo", true],
 
-  ["supabase", "unavailable", false]
+  ["supabase", "validated", false]
 ]) {
   test(`${source}: selecciona las referencias correctas`, () => {
     const { service, calls } =
@@ -487,11 +487,17 @@ for (const source of [
         );
 
         if (source === "supabase") {
-          assert.equal(
-            result.referenceMode,
-            "unavailable"
-          );
-        }
+  assert.equal(
+    result.referenceMode,
+
+    snapshots.soil.reading !== null ||
+    snapshots.weather.reading !== null
+
+      ? "validated"
+
+      : "unavailable"
+  );
+}
 
         const withoutReadings =
           snapshots.soil.reading === null &&

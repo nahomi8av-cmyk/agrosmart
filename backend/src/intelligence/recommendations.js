@@ -193,12 +193,16 @@ export const recommendationCatalog = Object.freeze({
   }),
 
   "REC-MONITORING-005": createRecommendationTemplate({
-    id: "REC-MONITORING-005",
-    category: RecommendationCategory.MONITORING,
-    title: "Completar las referencias agronómicas",
-    description:
-      "Identificar la especie, el sustrato y los métodos de medición para establecer referencias agronómicas aplicables."
-  }),
+  id: "REC-MONITORING-005",
+  category: RecommendationCategory.MONITORING,
+
+  title: "Validar las referencias agronómicas restantes",
+
+  description:
+    "Consultar los requerimientos de la especie y su etapa de crecimiento, " +
+    "así como verificar la compatibilidad y calibración de los sensores " +
+    "para completar las referencias agronómicas aplicables."
+}),
 
   "REC-MONITORING-006": createRecommendationTemplate({
   id: "REC-MONITORING-006",

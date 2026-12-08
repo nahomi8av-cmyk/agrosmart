@@ -25,7 +25,15 @@ test("La configuración distingue los modos simulado y real", () => {
   const real = getPlantConfig("supabase");
 
   assert.equal(demo.referenceMode, "demo");
-  assert.equal(real.referenceMode, "unavailable");
+  assert.equal(real.referenceMode, "validated");
+
+assert.equal(real.commonName, "Cebolla");
+assert.equal(real.scientificName, "Allium cepa");
+
+assert.equal(
+  real.measurementCompatibility.airTemperature,
+  true
+);
 
   assert.equal(
     demo.stationCompatibility.spatiallyCompatible,
@@ -259,15 +267,15 @@ test("Las estaciones y variables sin referencias devuelven null", () => {
 });
 
 // KNOWLEDGE-TEST-10
-test("El sistema no proporciona referencias cuando el conocimiento no está disponible", () => {
+test("El sistema solo proporciona referencias reales compatibles", () => {
   assert.equal(
     Object.keys(validatedThresholds.soil).length,
     0
   );
 
-  assert.equal(
-    Object.keys(validatedThresholds.weather).length,
-    0
+  assert.deepEqual(
+    Object.keys(validatedThresholds.weather),
+    ["airTemperature"]
   );
 
   for (const referenceMode of [
@@ -278,6 +286,7 @@ test("El sistema no proporciona referencias cuando el conocimiento no está disp
     assert.equal(
       getReference({
         ...baseOptions,
+
         plantConfig: {
           referenceMode
         }
@@ -293,4 +302,19 @@ test("El sistema no proporciona referencias cuando el conocimiento no está disp
     }),
     null
   );
+
+  const reference = getReference({
+    stationType: "weather",
+    variable: "airTemperature",
+    unit: "°C",
+    dataSource: "supabase",
+    plantConfig: getPlantConfig("supabase")
+  });
+
+  assert.ok(reference);
+  assert.equal(reference.min, 13);
+  assert.equal(reference.max, 25);
+  assert.equal(reference.isDemo, false);
+  assert.equal(reference.criticalMin, null);
+  assert.equal(reference.criticalMax, null);
 });

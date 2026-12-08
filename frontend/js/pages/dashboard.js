@@ -123,10 +123,10 @@ function renderOverview(analysis) {
 
       : analysis.referenceMode === "validated"
 
-        ? renderStatusBadge(
-            "available",
-            "Referencias validadas"
-          )
+  ? renderStatusBadge(
+      "info",
+      "Referencias agronómicas parciales"
+    )
 
         : renderStatusBadge(
             "no_reference",

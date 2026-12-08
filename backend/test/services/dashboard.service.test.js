@@ -528,12 +528,19 @@ for (const source of [
       );
 
       assert.equal(
-        analysis.referenceMode,
+  analysis.referenceMode,
 
-        source === "mock"
-          ? "demo"
-          : "unavailable"
-      );
+  source === "mock"
+
+    ? "demo"
+
+    : soil.reading !== null ||
+      weather.reading !== null
+
+      ? "validated"
+
+      : "unavailable"
+);
 
       const expectedErrors = [
         soilStatus,

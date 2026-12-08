@@ -205,12 +205,6 @@ function resolveReferenceMode(
   readings,
   plantConfig
 ) {
-  // Las referencias validadas todavía
-  // no están implementadas.
-  if (plantConfig.referenceMode !== "demo") {
-    return "unavailable";
-  }
-
   const availableReadings = Object.values(
     readings
   ).filter(
@@ -219,17 +213,31 @@ function resolveReferenceMode(
       reading !== undefined
   );
 
-  // No permitir referencias sintéticas
-  // cuando existan mediciones reales.
-  if (
-    availableReadings.some(
-      (reading) => reading.source !== "mock"
+  if (plantConfig.referenceMode === "demo") {
+    return availableReadings.every(
+      (reading) => reading.source === "mock"
     )
-  ) {
-    return "unavailable";
+      ? "demo"
+      : "unavailable";
   }
 
-  return "demo";
+  if (plantConfig.referenceMode === "validated") {
+    const hasCompatibleKnowledge =
+      plantConfig.scientificName === "Allium cepa" &&
+      plantConfig.measurementCompatibility?.airTemperature === true;
+
+    return (
+      hasCompatibleKnowledge &&
+      availableReadings.length > 0 &&
+      availableReadings.every(
+        (reading) => reading.source === "supabase"
+      )
+    )
+      ? "validated"
+      : "unavailable";
+  }
+
+  return "unavailable";
 }
 
 // =============================================
@@ -542,7 +550,22 @@ function createSummary({
       "No se dispone de referencias agronómicas validadas y aplicables para evaluar las condiciones de la planta."
     );
   }
+  if (referenceMode === "validated") {
+  messages.push(
+    "El análisis incorpora conocimiento agronómico " +
+    "para la cebolla (Allium cepa). La temperatura " +
+    "ambiental se compara con un intervalo " +
+    "orientativo de cultivo de 13 a 25 °C. " +
+    "Este intervalo no representa límites críticos " +
+    "ni garantiza condiciones óptimas para la planta."
+  );
 
+  messages.push(
+    "La etapa de crecimiento y la compatibilidad " +
+    "de otros métodos de medición todavía requieren " +
+    "confirmación."
+  );
+}
   // Incorporar las limitaciones de compatibilidad.
   messages.push(
   describeCompatibility(

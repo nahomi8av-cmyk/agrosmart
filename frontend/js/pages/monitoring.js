@@ -333,6 +333,31 @@ function renderSourceNotice(
       </div>
     `;
   }
+  if (analysis.referenceMode === "validated") {
+  return `
+    <div class="monitoring-notice">
+
+      <i
+        data-lucide="info"
+        aria-hidden="true"
+      ></i>
+
+      <div>
+        <strong>
+          Referencias agronómicas parciales
+        </strong>
+
+        <p>
+          La planta monitoreada es una cebolla
+          (Allium cepa). Solamente se evalúan
+          las variables que cuentan con
+          referencias compatibles.
+        </p>
+      </div>
+
+    </div>
+  `;
+}
 
   return "";
 }

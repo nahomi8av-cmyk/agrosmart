@@ -319,9 +319,15 @@ for (const [
     );
 
     assert.equal(
-      analysis.referenceMode,
-      "unavailable"
-    );
+  analysis.referenceMode,
+
+  soil.reading !== null ||
+  weather.reading !== null
+
+    ? "validated"
+
+    : "unavailable"
+);
 
     assert.equal(
       analysis.assessments.length,
